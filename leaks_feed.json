@@ -1,17 +1,38 @@
 {
  "format": "wt-leeks-feed",
  "version": 1,
- "updated": "2026-12-11T08:39:00+01:00",
- "leaks": [],
+ "updated": "2026-12-11T09:00:00+01:00",
+ "leaks": [
+  {
+   "id": "4100361e3e87",
+   "name": "Tiger II / Jagdtiger / Kugelblitz Pack",
+   "nation": "Germany",
+   "category": "Ground",
+   "note": "Source: Discord message from wasabi (gszabi99). The F/A-18D mentioned alongside this pack is already in game and is not included.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "43453586361c",
+   "name": "Su-30MKK",
+   "nation": "China",
+   "category": "Aircraft",
+   "note": "Source: SnailMines Discord. Community guess; the source message says these are guesses as usual.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "25ede6a59394",
+   "name": "F-15SG",
+   "nation": "Israel",
+   "category": "Aircraft",
+   "note": "Source: SnailMines Discord. Singaporean F-15SG reportedly intended for the Israeli tech tree; marked as delayed in the source. Community guess, not confirmed.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  }
+ ],
  "nation_overrides": {}
-}
-
-{
-  "id": "4100361e3e87",
-  "name": "Tiger II / Jagdtiger / Kugelblitz Pack",
-  "nation": "Germany",
-  "category": "Ground",
-  "status": "unused",
-  "added": "2026-12-11",
-  "images": []
 }
