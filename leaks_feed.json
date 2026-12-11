@@ -5,3 +5,13 @@
  "leaks": [],
  "nation_overrides": {}
 }
+
+{
+  "id": "4100361e3e87",
+  "name": "Tiger II / Jagdtiger / Kugelblitz Pack",
+  "nation": "Germany",
+  "category": "Ground",
+  "status": "unused",
+  "added": "2026-12-11",
+  "images": []
+}
