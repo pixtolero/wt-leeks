@@ -168,7 +168,11 @@ STR = {
         "ev.feed_added": "Added by the community feed",
         "ev.feed_in_game": "Marked as added to the game by the community feed",
         "ev.feed_removed": "Removed from the community feed",
-        "ev.api_in_game": "Detected in game via WT Vehicles API: {identifier} (version {version})",
+        "ev.api_in_game": "Confirmed in game via WT Vehicles API: {identifier} (version {version})",
+        "ev.api_match_pending": "Possible WT Vehicles API match awaiting confirmation: {identifier} (version {version})",
+        "ev.api_match_rejected": "Rejected WT Vehicles API match: {identifier}",
+        "api.review_title": "Possible WT Vehicles API match", "api.review_desc": "The API found a possible match. Confirm it before changing this leak status.",
+        "api.confirm": "Confirm match", "api.reject": "Reject match", "api.version": "Detected patch version: {version}",
     },
     "fr": {
         "app.title": "WT Leaks Tracker", "images": "Images",
@@ -237,7 +241,11 @@ STR = {
         "ev.feed_added": "Ajouté par le flux communautaire",
         "ev.feed_in_game": "Marqué ajouté en jeu par le flux communautaire",
         "ev.feed_removed": "Retiré du flux communautaire",
-        "ev.api_in_game": "Détecté en jeu via l’API WT Vehicles : {identifier} (version {version})",
+        "ev.api_in_game": "Correspondance confirmée via l’API WT Vehicles : {identifier} (version {version})",
+        "ev.api_match_pending": "Correspondance possible via l’API WT Vehicles, en attente de confirmation : {identifier} (version {version})",
+        "ev.api_match_rejected": "Correspondance API WT Vehicles rejetée : {identifier}",
+        "api.review_title": "Correspondance API WT Vehicles possible", "api.review_desc": "L’API a trouvé une correspondance possible. Confirmez-la avant de changer le statut du leak.",
+        "api.confirm": "Confirmer", "api.reject": "Rejeter", "api.version": "Version du patch détectée : {version}",
     },
 }
 # Additional UI languages (untranslated specialist messages fall back to English).
@@ -707,6 +715,15 @@ CREATE TABLE IF NOT EXISTS wt_api_vehicles (
     first_seen TEXT NOT NULL,
     baseline INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS api_match_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    vehicle_id INTEGER NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
+    identifier TEXT NOT NULL,
+    version TEXT NOT NULL DEFAULT '',
+    detected_at TEXT NOT NULL,
+    decision TEXT NOT NULL DEFAULT 'pending',
+    UNIQUE(vehicle_id, identifier)
+);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 """
 
@@ -795,11 +812,13 @@ def log_event(conn, vid: int, key: str, ts: str | None = None, **kw) -> None:
 
 def _set_status(conn, vid: int, status: str, key: str, version: str = "", ts: str | None = None, **kw) -> None:
     ts = ts or now()
+    row = conn.execute("SELECT status FROM vehicles WHERE id=?", (vid,)).fetchone()
+    previous = row["status"] if row else "unknown"
     conn.execute(
         "UPDATE vehicles SET status=?, status_changed_at=?, release_version=CASE WHEN ?<>'' THEN ? ELSE release_version END WHERE id=?",
         (status, ts, version, version, vid),
     )
-    log_event(conn, vid, key, ts, **kw)
+    log_event(conn, vid, key, ts, previous_status=previous, new_status=status, version=version, **kw)
 
 
 # --------------------------------------------------------------------------- #
@@ -1245,8 +1264,13 @@ def apply_wt_api_sync(conn: sqlite3.Connection) -> dict:
             continue                         # ambiguous identifiers are never auto-marked
         _, identifier, api_v = best[0]
         version = _wt_api_detail_version(identifier)
-        _set_status(conn, leak["id"], "added_to_game", "api_in_game", version, ts,
-                    identifier=identifier, version=version or tr("d.unknown"))
+        with conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO api_match_reviews(vehicle_id,identifier,version,detected_at,decision) VALUES (?,?,?,?,'pending')",
+                (leak["id"], identifier, version, ts),
+            )
+            log_event(conn, leak["id"], "api_match_pending", ts,
+                      identifier=identifier, version=version or tr("d.unknown"))
         claimed.add(identifier)
         matched += 1
     return {"api_in_game": matched, "api_new": len(new_records), "api_baseline": 0}
@@ -1379,6 +1403,30 @@ class Store:
                 _set_status(self.conn, vid, "added_to_game", "marked_v", version, ver=version)
             else:
                 _set_status(self.conn, vid, "added_to_game", "marked")
+
+    def api_review(self, vid: int):
+        row = self.conn.execute(
+            "SELECT * FROM api_match_reviews WHERE vehicle_id=? AND decision='pending' ORDER BY detected_at DESC LIMIT 1",
+            (vid,),
+        ).fetchone()
+        return dict(row) if row else None
+
+    def decide_api_review(self, vid: int, accept: bool) -> None:
+        with self.conn:
+            row = self.conn.execute(
+                "SELECT * FROM api_match_reviews WHERE vehicle_id=? AND decision='pending' ORDER BY detected_at DESC LIMIT 1",
+                (vid,),
+            ).fetchone()
+            if not row:
+                return
+            if accept:
+                _set_status(self.conn, vid, "added_to_game", "api_in_game", row["version"],
+                            identifier=row["identifier"], version=row["version"] or tr("d.unknown"))
+                decision = "confirmed"
+            else:
+                log_event(self.conn, vid, "api_match_rejected", identifier=row["identifier"])
+                decision = "rejected"
+            self.conn.execute("UPDATE api_match_reviews SET decision=? WHERE id=?", (decision, row["id"]))
 
     def add_images(self, vid: int, paths: list[Path]) -> None:
         if not paths:
@@ -2172,6 +2220,26 @@ class LeakWindow(Adw.ApplicationWindow):
             grid.attach(lab, 1, i, 1, 1)
         box.append(grid)
 
+        api_review = self.store.api_review(vid)
+        if api_review:
+            review_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            review_box.add_css_class("card")
+            review_box.append(_label(tr("api.review_title"), css="heading"))
+            review_box.append(_label(tr("api.review_desc"), wrap=True, css="dim-label"))
+            review_box.append(_label(api_review["identifier"], wrap=True))
+            if api_review["version"]:
+                review_box.append(_label(tr("api.version", version=api_review["version"]), css="caption"))
+            review_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            accept_btn = Gtk.Button(label=tr("api.confirm"))
+            accept_btn.add_css_class("suggested-action")
+            accept_btn.connect("clicked", lambda *_: self.decide_api_match(vid, True))
+            reject_btn = Gtk.Button(label=tr("api.reject"))
+            reject_btn.add_css_class("destructive-action")
+            reject_btn.connect("clicked", lambda *_: self.decide_api_match(vid, False))
+            review_actions.append(accept_btn)
+            review_actions.append(reject_btn)
+            review_box.append(review_actions)
+            box.append(review_box)
 
         box.append(_label(tr("d.history"), css="heading"))
         hist = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -2279,6 +2347,11 @@ class LeakWindow(Adw.ApplicationWindow):
             self.toast(tr("import.done", added=added, skipped=skipped))
 
         dlg.open(self, None, done)
+
+    def decide_api_match(self, vid: int, accept: bool):
+        self.store.decide_api_review(vid, accept)
+        self.reload(select_id=vid)
+        self.toast(tr("t.marked") if accept else tr("api.reject"))
 
     def mark_in_game(self, v: dict):
         entry = Gtk.Entry(placeholder_text=tr("c.mark_ph"))
