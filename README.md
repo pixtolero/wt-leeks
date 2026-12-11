@@ -1,4 +1,4 @@
-# WT Leak Tracker
+# WT Leaks Tracker
 
 A GTK 4 / libadwaita desktop application for tracking War Thunder vehicles found in game files and community leak reports.
 
@@ -29,7 +29,7 @@ chmod +x install.sh
 
 The installer supports apt, dnf, and pacman-based distributions. It installs the application in the current user's profile; system package installation may request your administrator password.
 
-Launch **WT Leak Tracker** from your desktop application menu.
+Launch **WT Leaks Tracker** from your desktop application menu.
 
 To run it manually:
 
@@ -55,7 +55,7 @@ The SQLite database, screenshots, and preferences are stored in:
 ~/.local/share/wt-leak-tracker/
 ```
 
-Set `WT_LEAK_TRACKER_HOME` to use a different data directory.
+Set `WT_LEAKS_TRACKER_HOME` to use a different data directory.
 
 ## Community feed
 
