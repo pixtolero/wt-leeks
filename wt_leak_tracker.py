@@ -251,14 +251,30 @@ def status_label(status: str) -> str:
     return tr("status." + status)
 
 
+NATION_I18N = {
+    "es": {"USA":"Estados Unidos","Germany":"Alemania","USSR":"URSS","Britain":"Reino Unido","Japan":"Japón","China":"China","Italy":"Italia","France":"Francia","Sweden":"Suecia","Israel":"Israel","Unknown":"Desconocida"},
+    "de": {"USA":"USA","Germany":"Deutschland","USSR":"UdSSR","Britain":"Großbritannien","Japan":"Japan","China":"China","Italy":"Italien","France":"Frankreich","Sweden":"Schweden","Israel":"Israel","Unknown":"Unbekannt"},
+    "ru": {"USA":"США","Germany":"Германия","USSR":"СССР","Britain":"Великобритания","Japan":"Япония","China":"Китай","Italy":"Италия","France":"Франция","Sweden":"Швеция","Israel":"Израиль","Unknown":"Неизвестно"},
+    "it": {"USA":"Stati Uniti","Germany":"Germania","USSR":"URSS","Britain":"Regno Unito","Japan":"Giappone","China":"Cina","Italy":"Italia","France":"Francia","Sweden":"Svezia","Israel":"Israele","Unknown":"Sconosciuta"},
+}
+CATEGORY_I18N = {
+    "es":{"Aircraft":"Aeronaves","Helicopters":"Helicópteros","Ground":"Terrestres","Naval":"Naval","Loadouts":"Configuraciones","Ordnance":"Municiones","Other":"Otros"},
+    "de":{"Aircraft":"Flugzeuge","Helicopters":"Hubschrauber","Ground":"Bodenfahrzeuge","Naval":"Marine","Loadouts":"Ausrüstungen","Ordnance":"Munition","Other":"Sonstiges"},
+    "ru":{"Aircraft":"Авиация","Helicopters":"Вертолёты","Ground":"Наземная техника","Naval":"Флот","Loadouts":"Комплекты вооружения","Ordnance":"Боеприпасы","Other":"Другое"},
+    "it":{"Aircraft":"Aerei","Helicopters":"Elicotteri","Ground":"Veicoli terrestri","Naval":"Navale","Loadouts":"Configurazioni","Ordnance":"Munizioni","Other":"Altro"},
+}
+
+
 def nation_display(n: str) -> str:
     if LANG == "fr":
         return NATION_FR.get(n, n)
-    return "Unknown nation" if n == UNKNOWN_NATION else n
+    return NATION_I18N.get(LANG, {}).get(n, "Unknown nation" if n == UNKNOWN_NATION else n)
 
 
 def category_display(c: str) -> str:
-    return CATEGORY_FR.get(c, c) if LANG == "fr" else c
+    if LANG == "fr":
+        return CATEGORY_FR.get(c, c)
+    return CATEGORY_I18N.get(LANG, {}).get(c, c)
 
 
 def event_text(raw: str) -> str:
