@@ -36,7 +36,7 @@ cat > "$APPLICATIONS_DIR/$APP_ID.desktop" <<EOF
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=WT Leak Tracker
+Name=WT Leaks Tracker
 Comment=Suivi des leaks et véhicules War Thunder
 Exec=$PYTHON $APP_DIR/wt_leak_tracker.py
 Icon=$APP_ID
@@ -46,4 +46,4 @@ StartupNotify=true
 EOF
 chmod 644 "$APPLICATIONS_DIR/$APP_ID.desktop"
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPLICATIONS_DIR" >/dev/null 2>&1 || true
-echo "Installation complete. Launch WT Leak Tracker from your applications menu."
+echo "Installation complete. Launch WT Leaks Tracker from your applications menu."
