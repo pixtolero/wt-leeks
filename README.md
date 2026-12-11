@@ -1,56 +1,69 @@
 # WT Leak Tracker
 
-Application GTK 4 / libadwaita pour suivre les véhicules War Thunder repérés dans les fichiers du jeu et les leaks communautaires.
+A GTK 4 / libadwaita desktop application for tracking War Thunder vehicles found in game files and community leak reports.
 
-## Fonctionnalités
+## Features
 
-- Synchronisation avec [gszabi99](https://gszabi99.github.io/).
-- Flux communautaire JSON activé par défaut : [leaks_feed.json](https://raw.githubusercontent.com/pixtolero/wt-leeks/main/leaks_feed.json).
-- Ajout manuel de leaks et de captures d'écran.
-- Recherche et filtres par catégorie, statut et nation.
-- Historique et détection des véhicules entrés en jeu.
-- Interface anglaise et française.
+- Synchronize vehicle data with [gszabi99](https://gszabi99.github.io/).
+- Community JSON feed enabled by default: [leaks_feed.json](https://raw.githubusercontent.com/pixtolero/wt-leeks/main/leaks_feed.json).
+- Manually add leak reports and screenshots.
+- Search and filter by category, status, and nation.
+- Track history and detect when vehicles appear in the game.
+- Localized interface: English, French, Spanish, German, Russian, and Italian.
 
-## Prérequis
+## Requirements
 
-Linux, Python 3.10+, GTK 4, libadwaita et PyGObject.
-Dépendances Python : `requests` et `beautifulsoup4`.
+Linux, Python 3.10+, GTK 4, libadwaita, and PyGObject.
+Python dependencies: `requests` and `beautifulsoup4`.
 
 ## Installation
 
-Depuis la racine d'une copie du dépôt :
+Clone the repository and run the installer from its root directory:
 
 ```bash
+git clone https://github.com/pixtolero/wt-leeks.git
+cd wt-leeks
 chmod +x install.sh
 ./install.sh
 ```
 
-Le script installe les dépendances système sur les distributions utilisant apt, dnf ou pacman, puis installe l'application dans le profil utilisateur. Lance ensuite **WT Leak Tracker** depuis le menu des applications.
+The installer supports apt, dnf, and pacman-based distributions. It installs the application in the current user's profile; system package installation may request your administrator password.
 
-Lancement manuel :
+Launch **WT Leak Tracker** from your desktop application menu.
+
+To run it manually:
 
 ```bash
 python3 ~/.local/share/wt-leak-tracker/app/wt_leak_tracker.py
 ```
 
-## Commandes
+## Command-line options
 
 ```bash
 python3 wt_leak_tracker.py --sync
-python3 wt_leak_tracker.py --lang fr
+python3 wt_leak_tracker.py --lang en
 python3 wt_leak_tracker.py --feed-url "https://raw.githubusercontent.com/pixtolero/wt-leeks/main/leaks_feed.json"
 ```
 
-## Données
+Supported language codes: `en`, `fr`, `es`, `de`, `ru`, and `it`. The language can also be changed in Settings and is applied immediately.
 
-Base SQLite, captures et préférences : `~/.local/share/wt-leak-tracker/`.
-Pour changer l'emplacement, définir `WT_LEAK_TRACKER_HOME`.
+## User data
 
-## Flux communautaire
+The SQLite database, screenshots, and preferences are stored in:
 
-Les entrées du flux sont des signalements communautaires non officiels. Elles peuvent être incomplètes, retardées ou erronées et ne constituent pas des confirmations de Gaijin.
+```
+~/.local/share/wt-leak-tracker/
+```
 
-## Désinstallation
+Set `WT_LEAK_TRACKER_HOME` to use a different data directory.
+
+## Community feed
+
+Feed entries are community-sourced reports, not official Gaijin announcements. They may be incomplete, delayed, or inaccurate. Always check the source notes before treating a report as confirmed.
+
+## Uninstall
+
+Remove the launcher, icon, and installed application files:
 
 ```bash
 rm -f ~/.local/share/applications/io.github.pixto.WTLeakTracker.desktop
@@ -58,8 +71,8 @@ rm -f ~/.local/share/icons/hicolor/scalable/apps/io.github.pixto.WTLeakTracker.s
 rm -rf ~/.local/share/wt-leak-tracker/app
 ```
 
-Les données utilisateur ne sont pas supprimées automatiquement. Pour les effacer aussi, supprimer `~/.local/share/wt-leak-tracker/`.
+User data is intentionally preserved. To remove it as well, delete `~/.local/share/wt-leak-tracker/`.
 
-## Licence
+## License
 
-MIT — voir [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
