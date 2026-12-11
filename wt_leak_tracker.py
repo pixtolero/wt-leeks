@@ -104,6 +104,7 @@ STR = {
         "app.title": "WT Leaks Tracker", "images": "Images",
         "search.ph": "Search vehicles…", "tip.add": "Add a leak manually", "tip.import": "Import leaks from a file…",
         "tip.sync": "Sync with gszabi99", "tip.settings": "Settings", "tip.remove_shot": "Remove this screenshot",
+        "all.groups": "All sources", "group.unused_assets": "Unused Assets", "group.community_leaks": "Community Leaks",
         "all.cats": "All categories", "all.status": "All statuses", "all.nations": "All nations",
         "no_results": "No leaks to show", "count": "{n} leaks",
         "empty.title": "Select a leak", "empty.desc": "Details, screenshots and history appear here.\n\nDisclaimer: Leaks and unused assets are not guaranteed to be added to the game. Gaijin has the final say.",
@@ -167,6 +168,7 @@ STR = {
         "search.ph": "Rechercher un véhicule…", "tip.add": "Ajouter un leak manuellement",
         "tip.import": "Importer des leaks depuis un fichier…", "tip.sync": "Synchroniser avec gszabi99",
         "tip.settings": "Paramètres", "tip.remove_shot": "Retirer cette capture",
+        "all.groups": "Toutes les sources", "group.unused_assets": "Assets inutilisés", "group.community_leaks": "Leaks communautaires",
         "all.cats": "Toutes catégories", "all.status": "Tous statuts", "all.nations": "Toutes nations",
         "no_results": "Aucun leak à afficher", "count": "{n} leaks",
         "empty.title": "Sélectionnez un leak", "empty.desc": "Les détails, captures et l'historique s'affichent ici.\n\nAvertissement : les leaks et assets inutilisés ne seront pas nécessairement ajoutés au jeu. Seul Gaijin décide en dernier ressort.",
@@ -1638,10 +1640,11 @@ class LeakWindow(Adw.ApplicationWindow):
         self.syncing = False
         self.selected_id: int | None = None
         # filter state: raw values (None = all)
-        self.f_cat = self.f_nation = None
+        self.f_group = self.f_cat = self.f_nation = None
         self.f_status = "unused"          # in-game / removed leaks are hidden by default
         self.prev_seen = self.store.get_setting("last_seen", "")   # for the "New" badges
         self.store.set_setting("last_seen", now())
+        self.vals_group = [None, "unused_assets", "community"]
         self.vals_cat = [None] + CATEGORIES
         self.vals_status = [None] + list(STATUS_CLASS)
         self.vals_nation = [None]
@@ -1680,6 +1683,8 @@ class LeakWindow(Adw.ApplicationWindow):
         # filter bar
         fb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         _margins(fb, 6, 12)
+        self.dd_group = self._dropdown(
+            fb, [tr("all.groups"), tr("group.unused_assets"), tr("group.community_leaks")], "f_group", "vals_group")
         self.dd_cat = self._dropdown(
             fb, [tr("all.cats")] + [category_display(c) for c in CATEGORIES], "f_cat", "vals_cat")
         self.dd_status = self._dropdown(
@@ -1764,6 +1769,10 @@ class LeakWindow(Adw.ApplicationWindow):
 
     def _filter(self, row) -> bool:
         v = row.v
+        if self.f_group == "unused_assets" and not (v["source"] == "gszabi99" and v["origin"] == "unused"):
+            return False
+        if self.f_group == "community" and v["source"] != "community":
+            return False
         if self.f_cat is not None and v["category"] != self.f_cat:
             return False
         if self.f_status is not None and v["status"] != self.f_status:
