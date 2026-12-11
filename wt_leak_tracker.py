@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WT Leak Tracker — suivi des leaks de véhicules War Thunder.
+"""WT Leaks Tracker — suivi des leaks de véhicules War Thunder.
 
 * Importe les véhicules « unused » / « leaked » depuis https://gszabi99.github.io
 * Permet d'ajouter à la main des leaks (captures d'écran)
@@ -58,7 +58,7 @@ except (ImportError, ValueError):
 APP_ID = "io.github.pixto.WTLeakTracker"
 SITE_URL = "https://gszabi99.github.io/"
 DATA_DIR = Path(
-    os.environ.get("WT_LEAK_TRACKER_HOME")
+    os.environ.get("WT_LEAKS_TRACKER_HOME")
     or Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "wt-leak-tracker"
 )
 DB_PATH = DATA_DIR / "leaks.db"
@@ -101,7 +101,7 @@ LANG = "en"
 
 STR = {
     "en": {
-        "app.title": "WT Leak Tracker", "images": "Images",
+        "app.title": "WT Leaks Tracker", "images": "Images",
         "search.ph": "Search vehicles…", "tip.add": "Add a leak manually", "tip.import": "Import leaks from a file…",
         "tip.sync": "Sync with gszabi99", "tip.settings": "Settings", "tip.remove_shot": "Remove this screenshot",
         "all.cats": "All categories", "all.status": "All statuses", "all.nations": "All nations",
@@ -163,7 +163,7 @@ STR = {
         "ev.feed_removed": "Removed from the community feed",
     },
     "fr": {
-        "app.title": "WT Leak Tracker", "images": "Images",
+        "app.title": "WT Leaks Tracker", "images": "Images",
         "search.ph": "Rechercher un véhicule…", "tip.add": "Ajouter un leak manuellement",
         "tip.import": "Importer des leaks depuis un fichier…", "tip.sync": "Synchroniser avec gszabi99",
         "tip.settings": "Paramètres", "tip.remove_shot": "Retirer cette capture",
@@ -2078,7 +2078,7 @@ class App(Adw.Application):
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="WT Leak Tracker")
+    ap = argparse.ArgumentParser(description="WT Leaks Tracker")
     ap.add_argument("--sync", action="store_true", help="sync without the GUI")
     ap.add_argument("--html", metavar="FILE", help="with --sync: parse a local HTML file")
     ap.add_argument("--import", dest="import_file", metavar="FILE", help="import a leaks JSON file and exit")
