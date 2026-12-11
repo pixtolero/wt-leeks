@@ -1,7 +1,7 @@
 {
  "format": "wt-leeks-feed",
  "version": 1,
- "updated": "2026-12-11T10:34:00+01:00",
+ "updated": "2026-12-11T10:38:00+01:00",
  "leaks": [
   {
    "id": "4100361e3e87",
@@ -134,41 +134,11 @@
    "images": []
   },
   {
-   "id": "c8a100000003",
-   "name": "Strela-1M",
-   "nation": "USSR",
-   "category": "Ground",
-   "note": "Source: old Discord leak.",
-   "status": "unused",
-   "added": "2026-12-11",
-   "images": []
-  },
-  {
    "id": "c8a100000004",
    "name": "Leopard 1 Cockerill 3105",
    "nation": "France",
    "category": "Ground",
    "note": "Source: old Discord leak. Belgian vehicle attributed to the French tech tree.",
-   "status": "unused",
-   "added": "2026-12-11",
-   "images": []
-  },
-  {
-   "id": "c8a100000005",
-   "name": "LCG 101",
-   "nation": "Britain",
-   "category": "Naval",
-   "note": "Source: old Discord leak. Nation inferred from the British LCG designation/context; not explicit in the supplied text.",
-   "status": "unused",
-   "added": "2026-12-11",
-   "images": []
-  },
-  {
-   "id": "c8a100000006",
-   "name": "Manxman",
-   "nation": "Britain",
-   "category": "Naval",
-   "note": "Source: old Discord leak.",
    "status": "unused",
    "added": "2026-12-11",
    "images": []
@@ -188,16 +158,6 @@
    "name": "ZA-35 HMV",
    "nation": "South Africa",
    "category": "Ground",
-   "note": "Source: old Discord leak.",
-   "status": "unused",
-   "added": "2026-12-11",
-   "images": []
-  },
-  {
-   "id": "c8a100000009",
-   "name": "USS Firebolt",
-   "nation": "USA",
-   "category": "Naval",
    "note": "Source: old Discord leak.",
    "status": "unused",
    "added": "2026-12-11",
