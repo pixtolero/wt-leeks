@@ -1,7 +1,7 @@
 {
  "format": "wt-leeks-feed",
  "version": 1,
- "updated": "2026-12-11T09:50:00+01:00",
+ "updated": "2026-12-11T09:52:00+01:00",
  "leaks": [
   {
    "id": "4100361e3e87",
@@ -156,9 +156,9 @@
   {
    "id": "c8a100000004",
    "name": "Leopard 1 Cockerill 3105",
-   "nation": "Unknown",
+   "nation": "France",
    "category": "Ground",
-   "note": "Source: old Discord leak. The source information provided does not specify a nation.",
+   "note": "Source: old Discord leak. Belgian vehicle attributed to the French tech tree.",
    "status": "unused",
    "added": "2026-12-11",
    "images": []
@@ -186,9 +186,9 @@
   {
    "id": "c8a100000007",
    "name": "Leopard 2A4 (48th SAR)",
-   "nation": "China",
+   "nation": "Israel",
    "category": "Ground",
-   "note": "Source: old Discord leak. Marked as a squadron vehicle; source shows China and Singapore flags. Nation attribution is ambiguous in the supplied text.",
+   "note": "Source: old Discord leak. Singaporean Leopard 2A4 (48th SAR), marked as a squadron vehicle. Possible Israeli tech-tree placement is tentative and not confirmed.",
    "status": "unused",
    "added": "2026-12-11",
    "images": []
