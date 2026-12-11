@@ -1221,7 +1221,7 @@ def apply_wt_api_sync(conn: sqlite3.Connection) -> dict:
                 continue
             nation = WT_API_COUNTRIES.get(str(api_v.get("country") or "").lower(), UNKNOWN_NATION)
             vtype = str(api_v.get("vehicle_type") or "")
-            if nation != UNKNOWN_NATION and leak["nation"] != UNKNOWN_NATION and nation != leak["nation"]:
+            if leak["nation"] != UNKNOWN_NATION and nation != leak["nation"]:
                 continue
             if not _wt_api_category_matches(leak["category"], vtype):
                 continue
