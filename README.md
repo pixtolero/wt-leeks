@@ -9,6 +9,7 @@ A GTK 4 / libadwaita desktop application for tracking War Thunder vehicles found
 - Manually add leak reports and screenshots.
 - Search and filter by category, status, and nation.
 - Track history and detect when vehicles appear in the game.
+- Cross-check newly added vehicle identifiers against the [WT Vehicles API](https://wtvehiclesapi.duckdns.org/docs/) and record the patch version when available.
 - Localized interface: English, French, Spanish, German, Russian, and Italian.
 
 ## Requirements
@@ -56,6 +57,12 @@ The SQLite database, screenshots, and preferences are stored in:
 ```
 
 Set `WT_LEAKS_TRACKER_HOME` to use a different data directory.
+
+## Automatic in-game detection
+
+In addition to the gszabi99 changelog, each sync checks the public [WT Vehicles API](https://wtvehiclesapi.duckdns.org/docs/). The first successful API sync stores a baseline; later syncs compare vehicle identifiers and only auto-mark a tracked leak when a newly appearing identifier matches its normalized name, nation, and vehicle category unambiguously. The vehicle detail endpoint supplies the patch version when available.
+
+The API catalogue is paginated and cached locally in the SQLite database. If the API is unavailable or a match is ambiguous, no API-based status change is made; the regular gszabi99 and community-feed syncs continue normally.
 
 ## Community feed
 
