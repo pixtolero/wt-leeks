@@ -162,7 +162,9 @@ STR = {
         "set.never": "Never", "set.days": "{n} days",
         "set.maint": "Maintainer", "set.export": "Export feed…",
         "set.export_desc": "Writes leaks_feed.json and its images into a folder, ready to commit to GitHub.",
+        "set.report_md": "Export leak report (Markdown)…", "set.report_pdf": "Export leak report (PDF)…",
         "t.exported": "Feed exported: {n} leak(s) → {path}", "t.export_fail": "Export failed: {err}",
+        "t.report_exported": "Report exported: {n} leak(s) → {path}", "t.report_export_fail": "Report export failed: {err}",
         "ev.feed_added": "Added by the community feed",
         "ev.feed_in_game": "Marked as added to the game by the community feed",
         "ev.feed_removed": "Removed from the community feed",
@@ -229,7 +231,9 @@ STR = {
         "set.never": "Jamais", "set.days": "{n} jours",
         "set.maint": "Mainteneur", "set.export": "Exporter le flux…",
         "set.export_desc": "Écrit leaks_feed.json et ses images dans un dossier, prêt à être commité sur GitHub.",
+        "set.report_md": "Exporter le bilan des leaks (Markdown)…", "set.report_pdf": "Exporter le bilan des leaks (PDF)…",
         "t.exported": "Flux exporté : {n} leak(s) → {path}", "t.export_fail": "Export échoué : {err}",
+        "t.report_exported": "Bilan exporté : {n} leak(s) → {path}", "t.report_export_fail": "Échec de l'export du bilan : {err}",
         "ev.feed_added": "Ajouté par le flux communautaire",
         "ev.feed_in_game": "Marqué ajouté en jeu par le flux communautaire",
         "ev.feed_removed": "Retiré du flux communautaire",
@@ -1453,6 +1457,88 @@ class Store:
             self.conn.execute("DELETE FROM images WHERE id=?", (image_id,))
 
 
+def _report_rows(store):
+    rows = store.vehicles()
+    rows.sort(key=lambda v: (category_key(v["category"]), nation_key(v["nation"]), v["name"].casefold()))
+    return rows
+
+
+def export_status_markdown(store, dest: Path) -> int:
+    """Export a dated snapshot of the current tracker state as Markdown."""
+    rows = _report_rows(store)
+    stamp = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z").strip()
+    labels = {"unused": tr("status.unused"), "added_to_game": tr("status.added_to_game"),
+              "removed_from_files": tr("status.removed_from_files")}
+    counts = {key: sum(v["status"] == key for v in rows) for key in labels}
+    lines = ["# WT Leaks Tracker — leak report", "", f"Generated: {stamp}", "",
+             f"**Total: {len(rows)}** · " + " · ".join(f"**{labels[k]}: {counts[k]}**" for k in labels),
+             "", "| Vehicle | Nation | Category | Status | Game version | Last change |",
+             "|---|---|---|---|---|---|"]
+    for v in rows:
+        cells = [v["name"], nation_display(v["nation"]), category_display(v["category"]),
+                 labels.get(v["status"], v["status"]), v.get("release_version") or "—",
+                 (v.get("status_changed_at") or "")[:10] or "—"]
+        cells = [str(x).replace("|", r"\\|").replace("\\n", " ") for x in cells]
+        lines.append("| " + " | ".join(cells) + " |")
+        if v.get("note"):
+            lines.append("  - Note: " + str(v["note"]).replace("\\n", " "))
+    Path(dest).write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    return len(rows)
+
+
+def export_status_pdf(store, dest: Path) -> int:
+    """Export a printable PDF snapshot using ReportLab."""
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+
+    rows = _report_rows(store)
+    labels = {"unused": tr("status.unused"), "added_to_game": tr("status.added_to_game"),
+              "removed_from_files": tr("status.removed_from_files")}
+    counts = {key: sum(v["status"] == key for v in rows) for key in labels}
+    regular = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    font_name, bold_name = "Helvetica", "Helvetica-Bold"
+    if Path(regular).is_file() and Path(bold).is_file():
+        pdfmetrics.registerFont(TTFont("WTReport", regular))
+        pdfmetrics.registerFont(TTFont("WTReportBold", bold))
+        font_name, bold_name = "WTReport", "WTReportBold"
+    styles = getSampleStyleSheet()
+    styles.add(ParagraphStyle(name="WTReportCell", parent=styles["BodyText"], fontName=font_name,
+                              fontSize=7, leading=9, wordWrap="CJK"))
+    styles.add(ParagraphStyle(name="WTReportHead", parent=styles["BodyText"], fontName=bold_name,
+                              fontSize=7, leading=9, textColor=colors.white))
+    stamp = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z").strip()
+    story = [Paragraph("WT Leaks Tracker — leak report", styles["Title"]), Spacer(1, 3*mm),
+             Paragraph(escape(f"Generated: {stamp} · Total: {len(rows)} · " +
+                              " · ".join(f"{labels[k]}: {counts[k]}" for k in labels)),
+                       styles["BodyText"]), Spacer(1, 4*mm)]
+    headings = ["Vehicle", "Nation", "Category", "Status", "Game version", "Last change"]
+    data = [[Paragraph(escape(x), styles["WTReportHead"]) for x in headings]]
+    for v in rows:
+        vals = [v["name"], nation_display(v["nation"]), category_display(v["category"]),
+                labels.get(v["status"], v["status"]), v.get("release_version") or "—",
+                (v.get("status_changed_at") or "")[:10] or "—"]
+        data.append([Paragraph(escape(str(x)), styles["WTReportCell"]) for x in vals])
+    table = Table(data, repeatRows=1, colWidths=[72*mm, 34*mm, 32*mm, 43*mm, 35*mm, 30*mm])
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#34495e")),
+        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#bdc3c7")),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f2f4f5")]),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    story.append(table)
+    SimpleDocTemplate(str(dest), pagesize=landscape(A4), rightMargin=12*mm,
+                      leftMargin=12*mm, topMargin=12*mm, bottomMargin=12*mm).build(story)
+    return len(rows)
+
+
 # --------------------------------------------------------------------------- #
 #  GTK4 / libadwaita interface
 # --------------------------------------------------------------------------- #
@@ -1761,6 +1847,12 @@ class SettingsWindow(Adw.Window):
         btn.connect("clicked", self._export)
         exp.add_suffix(btn)
         maint.add(exp)
+        for key, fmt in (("set.report_md", "md"), ("set.report_pdf", "pdf")):
+            row = Adw.ActionRow(title=tr(key))
+            button = Gtk.Button(label=tr(key), valign=Gtk.Align.CENTER)
+            button.connect("clicked", self._export_report, fmt)
+            row.add_suffix(button)
+            maint.add(row)
         page.add(maint)
 
         tv.set_content(page)
@@ -1783,6 +1875,27 @@ class SettingsWindow(Adw.Window):
                 self.parent_win.toast(tr("t.export_fail", err=str(e) or e.__class__.__name__))
 
         dlg.select_folder(self, None, done)
+
+    def _export_report(self, _button, fmt):
+        dlg = Gtk.FileDialog()
+        ext = ".md" if fmt == "md" else ".pdf"
+        dlg.set_title(tr("set.report_md" if fmt == "md" else "set.report_pdf"))
+        dlg.set_initial_name(f"wt-leaks-report-{date.today().isoformat()}{ext}")
+
+        def done(d, res):
+            try:
+                target = d.save_finish(res)
+            except GLib.Error:
+                return
+            try:
+                path = Path(target.get_path())
+                count = (export_status_markdown(self.store, path) if fmt == "md"
+                         else export_status_pdf(self.store, path))
+                self.parent_win.toast(tr("t.report_exported", n=count, path=str(path)))
+            except Exception as e:
+                self.parent_win.toast(tr("t.report_export_fail", err=str(e) or e.__class__.__name__))
+
+        dlg.save(self, None, done)
 
     def _changed(self, row, _pspec):
         code = self.codes[row.get_selected()]
