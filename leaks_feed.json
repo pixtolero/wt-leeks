@@ -1,7 +1,7 @@
 {
  "format": "wt-leeks-feed",
  "version": 1,
- "updated": "2026-12-11T09:00:00+01:00",
+ "updated": "2026-12-11T09:20:00+01:00",
  "leaks": [
   {
    "id": "4100361e3e87",
@@ -29,6 +29,26 @@
    "nation": "Israel",
    "category": "Aircraft",
    "note": "Source: SnailMines Discord. Singaporean F-15SG reportedly intended for the Israeli tech tree; marked as delayed in the source. Community guess, not confirmed.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "d7d0f9c9b3a1",
+   "name": "VT-4",
+   "nation": "Japan",
+   "category": "Ground",
+   "note": "Source: Olivia on Discord. The source screenshot associates VT-4 with the Japanese flag; nation follows the source attribution.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "e9c2a8b7f461",
+   "name": "VN-1C",
+   "nation": "China",
+   "category": "Ground",
+   "note": "Source: Olivia on Discord.",
    "status": "unused",
    "added": "2026-12-11",
    "images": []
