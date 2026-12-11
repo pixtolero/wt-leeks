@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=WT Leaks Tracker
+Comment=Track War Thunder vehicle leaks
+Exec=python3 %h/.local/share/wt-leak-tracker/app/wt_leak_tracker.py
+Icon=io.github.pixto.WTLeakTracker
+Terminal=false
+Categories=Game;Utility;
+StartupNotify=true
