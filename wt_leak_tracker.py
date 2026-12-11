@@ -3,6 +3,7 @@
 
 * Importe les véhicules « unused » / « leaked » depuis https://gszabi99.github.io
 * Permet d'ajouter à la main des leaks (captures d'écran)
+* Détecte aussi les nouveaux véhicules via la WT Vehicles API
 * Met à jour automatiquement le statut quand un véhicule est ajouté en jeu
 
 Dépendances (CachyOS/Arch) : gtk4 libadwaita python-gobject python-requests python-beautifulsoup4
@@ -1188,7 +1189,6 @@ def apply_wt_api_sync(conn: sqlite3.Connection) -> dict:
     existing = {r["identifier"]: r for r in conn.execute("SELECT * FROM wt_api_vehicles")}
     first_run = not existing
     new_records = [v for v in catalogue if str(v["identifier"]) not in existing]
-    current_ids = {str(v["identifier"]) for v in catalogue}
     additions = []
     for v in catalogue:
         identifier = str(v["identifier"])
@@ -1210,7 +1210,6 @@ def apply_wt_api_sync(conn: sqlite3.Connection) -> dict:
         return {"api_in_game": 0, "api_new": len(new_records), "api_baseline": len(catalogue) if first_run else 0}
 
     # Keep the API snapshot in the DB and match by identifier, country and vehicle class.
-    api_rows = {str(v["identifier"]): v for v in catalogue}
     eligible = [v for v in catalogue if str(v["identifier"]) not in existing]
     leaks = conn.execute("SELECT * FROM vehicles WHERE status='unused'").fetchall()
     matched, claimed = 0, set()
