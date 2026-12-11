@@ -1,7 +1,7 @@
 {
  "format": "wt-leeks-feed",
  "version": 1,
- "updated": "2026-12-11T09:20:00+01:00",
+ "updated": "2026-12-11T09:25:00+01:00",
  "leaks": [
   {
    "id": "4100361e3e87",
@@ -49,6 +49,76 @@
    "nation": "China",
    "category": "Ground",
    "note": "Source: Olivia on Discord.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "b61f22a00101",
+   "name": "F-22A",
+   "nation": "USA",
+   "category": "Aircraft",
+   "note": "Source: SnailMines Discord. Community leak; not independently confirmed.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "b61f22a00102",
+   "name": "Su-57",
+   "nation": "USSR",
+   "category": "Aircraft",
+   "note": "Source: SnailMines Discord. Community leak; not independently confirmed.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "b61f22a00103",
+   "name": "J-20",
+   "nation": "China",
+   "category": "Aircraft",
+   "note": "Source: SnailMines Discord. Community leak; not independently confirmed.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "b61f22a00104",
+   "name": "YF-23",
+   "nation": "USA",
+   "category": "Aircraft",
+   "note": "Source: SnailMines Discord. Community leak; not independently confirmed.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "b61f22a00105",
+   "name": "KF51",
+   "nation": "Germany",
+   "category": "Ground",
+   "note": "Source: SnailMines Discord. Community leak; not independently confirmed.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "b61f22a00106",
+   "name": "Object 640",
+   "nation": "USSR",
+   "category": "Ground",
+   "note": "Source: SnailMines Discord. Community leak; not independently confirmed.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "b61f22a00107",
+   "name": "Object 195",
+   "nation": "USSR",
+   "category": "Ground",
+   "note": "Source: SnailMines Discord. Community leak; not independently confirmed.",
    "status": "unused",
    "added": "2026-12-11",
    "images": []
