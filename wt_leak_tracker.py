@@ -132,6 +132,8 @@ STR = {
         "c.delete_manual": "The entry and its screenshots will be permanently deleted.", "c.delete_ok": "Delete",
         "sync.ok": "Sync OK — {counts}", "sync.fail": "Sync failed: {err}",
         "sync.counts": "{new} new, {in_game} added to game, {removed} removed, {manual} manual leak(s) matched",
+        "sync.api_in_game": "{n} added to game via WT Vehicles API",
+        "sync.api_error": "WT Vehicles API unavailable: {err}",
         "sync.empty": "No entries found on the page: has the site layout changed?",
         "sync.suspect": "Suspicious list ({got} entries vs {known} tracked): sync cancelled so vehicles are not marked wrongly.",
         "set.title": "Settings", "set.general": "General", "set.language": "Language",
@@ -197,6 +199,8 @@ STR = {
         "c.delete_manual": "La fiche et ses captures seront supprimées définitivement.", "c.delete_ok": "Supprimer",
         "sync.ok": "Sync OK — {counts}", "sync.fail": "Sync échouée : {err}",
         "sync.counts": "{new} nouveau(x), {in_game} ajouté(s) en jeu, {removed} retiré(s), {manual} leak(s) manuel(s) détecté(s)",
+        "sync.api_in_game": "{n} ajouté(s) en jeu via l’API WT Vehicles",
+        "sync.api_error": "API WT Vehicles indisponible : {err}",
         "sync.empty": "Aucune entrée trouvée dans la page : mise en page du site modifiée ?",
         "sync.suspect": "Liste suspecte ({got} entrées contre {known} suivies) : synchronisation annulée pour ne pas marquer des véhicules à tort.",
         "set.title": "Paramètres", "set.general": "Général", "set.language": "Langue",
@@ -1286,9 +1290,9 @@ def format_counts(c: dict) -> str:
     if c.get("feed_error"):
         out += " · " + tr("sync.feed_error", err=c["feed_error"])
     if c.get("api_in_game"):
-        out += " · WT Vehicles API: " + str(c["api_in_game"]) + " added to game"
+        out += " · " + tr("sync.api_in_game", n=c["api_in_game"])
     if c.get("api_error"):
-        out += " · WT Vehicles API unavailable: " + str(c["api_error"])
+        out += " · " + tr("sync.api_error", err=c["api_error"])
     return out
 
 
