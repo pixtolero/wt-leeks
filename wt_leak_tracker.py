@@ -1478,11 +1478,11 @@ def export_status_markdown(store, dest: Path) -> int:
         cells = [v["name"], nation_display(v["nation"]), category_display(v["category"]),
                  labels.get(v["status"], v["status"]), v.get("release_version") or "—",
                  (v.get("status_changed_at") or "")[:10] or "—"]
-        cells = [str(x).replace("|", r"\\|").replace("\\n", " ") for x in cells]
+        cells = [str(x).replace("|", r"\|").replace("\n", " ") for x in cells]
         lines.append("| " + " | ".join(cells) + " |")
         if v.get("note"):
-            lines.append("  - Note: " + str(v["note"]).replace("\\n", " "))
-    Path(dest).write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+            lines.append("  - Note: " + str(v["note"]).replace("\n", " "))
+    Path(dest).write_text("\n".join(lines) + "\n", encoding="utf-8")
     return len(rows)
 
 
