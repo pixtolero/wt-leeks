@@ -134,6 +134,7 @@ STR = {
         "sync.ok": "Sync OK — {counts}", "sync.fail": "Sync failed: {err}",
         "sync.counts": "{new} new, {in_game} added to game, {removed} removed, {manual} manual leak(s) matched",
         "sync.api_in_game": "{n} added to game via WT Vehicles API",
+        "sync.api_review": "{n} possible API match(es) awaiting review",
         "sync.api_error": "WT Vehicles API unavailable: {err}",
         "sync.empty": "No entries found on the page: has the site layout changed?",
         "sync.suspect": "Suspicious list ({got} entries vs {known} tracked): sync cancelled so vehicles are not marked wrongly.",
@@ -207,6 +208,7 @@ STR = {
         "sync.ok": "Sync OK — {counts}", "sync.fail": "Sync échouée : {err}",
         "sync.counts": "{new} nouveau(x), {in_game} ajouté(s) en jeu, {removed} retiré(s), {manual} leak(s) manuel(s) détecté(s)",
         "sync.api_in_game": "{n} ajouté(s) en jeu via l’API WT Vehicles",
+        "sync.api_review": "{n} correspondance(s) API à vérifier",
         "sync.api_error": "API WT Vehicles indisponible : {err}",
         "sync.empty": "Aucune entrée trouvée dans la page : mise en page du site modifiée ?",
         "sync.suspect": "Liste suspecte ({got} entrées contre {known} suivies) : synchronisation annulée pour ne pas marquer des véhicules à tort.",
@@ -1273,7 +1275,7 @@ def apply_wt_api_sync(conn: sqlite3.Connection) -> dict:
                       identifier=identifier, version=version or tr("d.unknown"))
         claimed.add(identifier)
         matched += 1
-    return {"api_in_game": matched, "api_new": len(new_records), "api_baseline": 0}
+    return {"api_review": matched, "api_in_game": 0, "api_new": len(new_records), "api_baseline": 0}
 
 
 def run_sync(html: str | None = None, db_path: Path | None = None, on_applied=None, download: bool = True) -> dict:
@@ -1318,6 +1320,8 @@ def format_counts(c: dict) -> str:
         out += " · " + tr("sync.feed", n=c["feed_new"])
     if c.get("feed_error"):
         out += " · " + tr("sync.feed_error", err=c["feed_error"])
+    if c.get("api_review"):
+        out += " · " + tr("sync.api_review", n=c["api_review"])
     if c.get("api_in_game"):
         out += " · " + tr("sync.api_in_game", n=c["api_in_game"])
     if c.get("api_error"):
@@ -1421,7 +1425,7 @@ class Store:
                 return
             if accept:
                 _set_status(self.conn, vid, "added_to_game", "api_in_game", row["version"],
-                            identifier=row["identifier"], version=row["version"] or tr("d.unknown"))
+                            identifier=row["identifier"])
                 decision = "confirmed"
             else:
                 log_event(self.conn, vid, "api_match_rejected", identifier=row["identifier"])
