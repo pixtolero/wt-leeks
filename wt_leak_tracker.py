@@ -79,7 +79,7 @@ FLAG_TO_NATION = {
 _TITLE_PREFIX = re.compile(r"^(?:Kingdom|Republic|Federal Republic|People's Republic|Commonwealth) of (?:the )?", re.I)
 UNKNOWN_NATION = "Unknown"
 
-DEFAULT_FEED_URL = ""        # URL of the maintainer's leaks_feed.json (can also be set in Settings)
+DEFAULT_FEED_URL = "https://raw.githubusercontent.com/pixtolero/wt-leeks/main/leaks_feed.json"  # Maintainer community feed
 FEED_FORMAT = "wt-leeks-feed"
 FEED_KEEP_DAYS = 14          # in-game leaks stay in the exported feed this long so apps can flip them
 DEFAULT_ARCHIVE_DAYS = 30    # in-game / removed entries are deleted after this many days (0 = never)
