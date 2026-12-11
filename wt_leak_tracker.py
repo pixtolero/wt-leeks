@@ -976,7 +976,10 @@ def apply_feed(conn: sqlite3.Connection, feed: dict, url: str, ts: str | None = 
             if status == "added_to_game" and row["status"] in ("unused", "leaked"):
                 _set_status(conn, row["id"], "added_to_game", "feed_in_game", str(l.get("version", "")), ts)
                 cnt["feed_changed"] += 1
-        if leaks or not any(r["status"] == "unused" for r in prev.values()):
+            elif status == "leaked" and row["status"] == "unused":
+                _set_status(conn, row["id"], "leaked", "feed_leaked", ts=ts)
+                cnt["feed_changed"] += 1
+        if leaks or not any(r["status"] in ("unused", "leaked") for r in prev.values()):
             for uid, row in prev.items():         # dropped from the feed -> archived
                 if uid not in seen and row["status"] in ("unused", "leaked"):
                     _set_status(conn, row["id"], "removed_from_files", "feed_removed", ts=ts)
@@ -1611,6 +1614,7 @@ CSS = """
 .group-header { color: @accent_color; font-weight: bold; padding: 14px 12px 4px 12px; }
 .badge { border-radius: 99px; padding: 1px 10px; font-size: smaller; font-weight: bold; }
 .badge-unused  { background: alpha(@warning_bg_color, 0.25); color: @warning_color; }
+.badge-leaked  { background: alpha(@accent_bg_color, 0.22); color: @accent_color; }
 .badge-ingame  { background: alpha(@success_bg_color, 0.25); color: @success_color; }
 .badge-removed { background: alpha(@error_bg_color, 0.25);   color: @error_color; }
 .badge-source  { background: alpha(@window_fg_color, 0.10); }
