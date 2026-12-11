@@ -64,7 +64,7 @@ DATA_DIR = Path(
 DB_PATH = DATA_DIR / "leaks.db"
 IMG_DIR = DATA_DIR / "images"
 
-CATEGORIES = ["Aircraft", "Helicopters", "Ground", "Naval", "Loadouts", "Ordnance", "Other"]
+CATEGORIES = ["Aircraft", "Helicopters", "Ground", "Naval", "Loadouts", "Other"]
 STATUS_CLASS = {"unused": "badge-unused", "added_to_game": "badge-ingame", "removed_from_files": "badge-removed"}
 
 # Ordre des nations dans War Thunder ; les autres suivent par ordre alphabétique.
@@ -236,7 +236,7 @@ NATION_FR = {"USA": "États-Unis", "Germany": "Allemagne", "USSR": "URSS", "Brit
              "Japan": "Japon", "China": "Chine", "Italy": "Italie", "France": "France", "Sweden": "Suède",
              "Israel": "Israël", "Unknown": "Nation inconnue"}
 CATEGORY_FR = {"Aircraft": "Avions", "Helicopters": "Hélicoptères", "Ground": "Terrestre", "Naval": "Naval",
-               "Loadouts": "Armements", "Ordnance": "Munitions", "Other": "Autre"}
+               "Loadouts": "Armements", "Other": "Autre"}
 
 
 def set_lang(code: str) -> None:
@@ -260,10 +260,10 @@ NATION_I18N = {
     "it": {"USA":"Stati Uniti","Germany":"Germania","USSR":"URSS","Britain":"Regno Unito","Japan":"Giappone","China":"Cina","Italy":"Italia","France":"Francia","Sweden":"Svezia","Israel":"Israele","Unknown":"Sconosciuta"},
 }
 CATEGORY_I18N = {
-    "es":{"Aircraft":"Aeronaves","Helicopters":"Helicópteros","Ground":"Terrestres","Naval":"Naval","Loadouts":"Configuraciones","Ordnance":"Municiones","Other":"Otros"},
-    "de":{"Aircraft":"Flugzeuge","Helicopters":"Hubschrauber","Ground":"Bodenfahrzeuge","Naval":"Marine","Loadouts":"Ausrüstungen","Ordnance":"Munition","Other":"Sonstiges"},
-    "ru":{"Aircraft":"Авиация","Helicopters":"Вертолёты","Ground":"Наземная техника","Naval":"Флот","Loadouts":"Комплекты вооружения","Ordnance":"Боеприпасы","Other":"Другое"},
-    "it":{"Aircraft":"Aerei","Helicopters":"Elicotteri","Ground":"Veicoli terrestri","Naval":"Navale","Loadouts":"Configurazioni","Ordnance":"Munizioni","Other":"Altro"},
+    "es":{"Aircraft":"Aeronaves","Helicopters":"Helicópteros","Ground":"Terrestres","Naval":"Naval","Loadouts":"Configuraciones","Other":"Otros"},
+    "de":{"Aircraft":"Flugzeuge","Helicopters":"Hubschrauber","Ground":"Bodenfahrzeuge","Naval":"Marine","Loadouts":"Ausrüstungen","Other":"Sonstiges"},
+    "ru":{"Aircraft":"Авиация","Helicopters":"Вертолёты","Ground":"Наземная техника","Naval":"Флот","Loadouts":"Комплекты вооружения","Other":"Другое"},
+    "it":{"Aircraft":"Aerei","Helicopters":"Elicotteri","Ground":"Veicoli terrestri","Naval":"Navale","Loadouts":"Configurazioni","Other":"Altro"},
 }
 
 
