@@ -162,6 +162,7 @@ STR = {
         "ev.feed_added": "Added by the community feed",
         "ev.feed_in_game": "Marked as added to the game by the community feed",
         "ev.feed_removed": "Removed from the community feed",
+        "ev.api_in_game": "Detected in game via WT Vehicles API: {identifier} (version {version})",
     },
     "fr": {
         "app.title": "WT Leaks Tracker", "images": "Images",
@@ -226,6 +227,7 @@ STR = {
         "ev.feed_added": "Ajouté par le flux communautaire",
         "ev.feed_in_game": "Marqué ajouté en jeu par le flux communautaire",
         "ev.feed_removed": "Retiré du flux communautaire",
+        "ev.api_in_game": "Détecté en jeu via l’API WT Vehicles : {identifier} (version {version})",
     },
 }
 # Additional UI languages (untranslated specialist messages fall back to English).
@@ -688,6 +690,13 @@ CREATE TABLE IF NOT EXISTS game_additions (
     date TEXT NOT NULL,
     UNIQUE(uid, date)
 );
+CREATE TABLE IF NOT EXISTS wt_api_vehicles (
+    identifier TEXT PRIMARY KEY,
+    country TEXT NOT NULL DEFAULT '',
+    vehicle_type TEXT NOT NULL DEFAULT '',
+    first_seen TEXT NOT NULL,
+    baseline INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 """
 
@@ -1095,6 +1104,146 @@ def match_manual(conn: sqlite3.Connection, ts: str | None = None) -> int:
     return n
 
 
+# --------------------------------------------------------------------------- #
+#  WT Vehicles API: détecte les nouveaux identifiants entre deux synchronisations
+# --------------------------------------------------------------------------- #
+WT_API_BASE = "https://wtvehiclesapi.duckdns.org/api"
+WT_API_TIMEOUT = 30
+WT_API_COUNTRIES = {
+    "usa": "USA", "germany": "Germany", "ussr": "USSR", "britain": "Britain",
+    "japan": "Japan", "china": "China", "italy": "Italy", "france": "France",
+    "sweden": "Sweden", "israel": "Israel",
+}
+WT_API_TYPES = {
+    "Aircraft": {"fighter", "assault", "bomber"},
+    "Helicopters": {"attack_helicopter", "utility_helicopter"},
+    "Ground": {"tank", "light_tank", "medium_tank", "heavy_tank", "tank_destroyer",
+               "spaa", "lbv", "mbv", "hbv", "exoskeleton"},
+    "Naval": {"ship", "destroyer", "light_cruiser", "boat", "heavy_boat", "barge",
+              "frigate", "heavy_cruiser", "battlecruiser", "battleship", "submarine"},
+}
+
+
+def fetch_wt_api_vehicles() -> list[dict]:
+    """Fetch the complete API catalogue. The API caps each page at 200 entries."""
+    out, page = [], 0
+    while page < 100:
+        r = requests.get(
+            WT_API_BASE + "/vehicles",
+            params={"limit": 200, "page": page, "excludeEventVehicles": "false",
+                    "excludeKillstreak": "true"},
+            timeout=WT_API_TIMEOUT,
+            headers={"User-Agent": "WT-Leaks-Tracker/1.0"},
+        )
+        r.raise_for_status()
+        batch = r.json()
+        if not isinstance(batch, list):
+            raise ValueError("WT Vehicles API returned an unexpected response")
+        if not batch:
+            if page == 0:
+                raise ValueError("WT Vehicles API returned an empty vehicle list")
+            break
+        out.extend(v for v in batch if isinstance(v, dict) and v.get("identifier"))
+        if len(batch) < 200:
+            break
+        page += 1
+    if page >= 100:
+        raise ValueError("WT Vehicles API pagination limit reached")
+    if not out:
+        raise ValueError("WT Vehicles API returned no usable vehicle identifiers")
+    return out
+
+
+def _wt_api_match_score(name: str, identifier: str) -> int:
+    """Match only a complete normalized name inside the API identifier."""
+    ident = _plain(identifier.replace("_", " "))
+    scores = [len(v) for v in name_variants(name)
+              if len(v) >= 4 and re.search(r"(?<![a-z0-9])" + re.escape(v) + r"(?![a-z0-9])", ident)]
+    return max(scores, default=0)
+
+
+def _wt_api_category_matches(category: str, vehicle_type: str) -> bool:
+    if category in ("Aircraft", "Helicopters", "Ground", "Naval"):
+        return vehicle_type in WT_API_TYPES[category]
+    return False
+
+
+def _wt_api_detail_version(identifier: str) -> str:
+    """The detail endpoint exposes the exact datamine/game version for this vehicle."""
+    try:
+        url = WT_API_BASE + "/vehicles/" + urllib.parse.quote(identifier, safe="")
+        r = requests.get(url, timeout=WT_API_TIMEOUT,
+                         headers={"User-Agent": "WT-Leaks-Tracker/1.0"})
+        r.raise_for_status()
+        data = r.json()
+        return str(data.get("version") or "") if isinstance(data, dict) else ""
+    except (requests.RequestException, ValueError, TypeError):
+        return ""
+
+
+def apply_wt_api_sync(conn: sqlite3.Connection) -> dict:
+    """Use newly appearing API identifiers to flip only confidently matched tracked leaks."""
+    catalogue = fetch_wt_api_vehicles()
+    ts = now()
+    existing = {r["identifier"]: r for r in conn.execute("SELECT * FROM wt_api_vehicles")}
+    first_run = not existing
+    new_records = [v for v in catalogue if str(v["identifier"]) not in existing]
+    current_ids = {str(v["identifier"]) for v in catalogue}
+    additions = []
+    for v in catalogue:
+        identifier = str(v["identifier"])
+        if identifier in existing:
+            continue
+        additions.append((identifier, str(v.get("country") or "").lower(),
+                          str(v.get("vehicle_type") or ""), ts, 1 if first_run else 0))
+
+    # First sync is a baseline, not evidence of a recent in-game addition.
+    # On later syncs, only identifiers first appearing after a leak was tracked can match.
+    if additions:
+        with conn:
+            conn.executemany(
+                "INSERT OR IGNORE INTO wt_api_vehicles(identifier,country,vehicle_type,first_seen,baseline) VALUES (?,?,?,?,?)",
+                additions,
+            )
+
+    if first_run or not new_records:
+        return {"api_in_game": 0, "api_new": len(new_records), "api_baseline": len(catalogue) if first_run else 0}
+
+    # Keep the API snapshot in the DB and match by identifier, country and vehicle class.
+    api_rows = {str(v["identifier"]): v for v in catalogue}
+    eligible = [v for v in catalogue if str(v["identifier"]) not in existing]
+    leaks = conn.execute("SELECT * FROM vehicles WHERE status='unused'").fetchall()
+    matched, claimed = 0, set()
+    for leak in leaks:
+        candidates = []
+        for api_v in eligible:
+            identifier = str(api_v["identifier"])
+            if identifier in claimed:
+                continue
+            nation = WT_API_COUNTRIES.get(str(api_v.get("country") or "").lower(), UNKNOWN_NATION)
+            vtype = str(api_v.get("vehicle_type") or "")
+            if nation != UNKNOWN_NATION and leak["nation"] != UNKNOWN_NATION and nation != leak["nation"]:
+                continue
+            if not _wt_api_category_matches(leak["category"], vtype):
+                continue
+            score = _wt_api_match_score(leak["name"], identifier)
+            if score:
+                candidates.append((score, identifier, api_v))
+        if not candidates:
+            continue
+        best_score = max(c[0] for c in candidates)
+        best = [c for c in candidates if c[0] == best_score]
+        if len(best) != 1:
+            continue                         # ambiguous identifiers are never auto-marked
+        _, identifier, api_v = best[0]
+        version = _wt_api_detail_version(identifier)
+        _set_status(conn, leak["id"], "added_to_game", "api_in_game", version, ts,
+                    identifier=identifier, version=version or tr("d.unknown"))
+        claimed.add(identifier)
+        matched += 1
+    return {"api_in_game": matched, "api_new": len(new_records), "api_baseline": 0}
+
+
 def run_sync(html: str | None = None, db_path: Path | None = None, on_applied=None, download: bool = True) -> dict:
     """Site sync + community feed, then housekeeping, then image download (best effort)."""
     items, events = parse_site(html if html is not None else fetch_site())
@@ -1113,6 +1262,11 @@ def run_sync(html: str | None = None, db_path: Path | None = None, on_applied=No
         counts.update(feed_new=0, feed_changed=0, feed_removed=0, feed_error=feed_error)
         if feed is not None:
             counts.update(apply_feed(conn, feed, feed_url))
+        counts.update(api_in_game=0, api_new=0, api_baseline=0, api_error="")
+        try:
+            counts.update(apply_wt_api_sync(conn))
+        except Exception as e:             # API down: gszabi99 and community sync remain usable
+            counts["api_error"] = str(e) or e.__class__.__name__
         counts["purged"] = purge_archived(conn, int(get_setting(conn, "archive_days", str(DEFAULT_ARCHIVE_DAYS)) or 0))
         if on_applied:
             on_applied(counts)
@@ -1132,6 +1286,10 @@ def format_counts(c: dict) -> str:
         out += " · " + tr("sync.feed", n=c["feed_new"])
     if c.get("feed_error"):
         out += " · " + tr("sync.feed_error", err=c["feed_error"])
+    if c.get("api_in_game"):
+        out += " · WT Vehicles API: " + str(c["api_in_game"]) + " added to game"
+    if c.get("api_error"):
+        out += " · WT Vehicles API unavailable: " + str(c["api_error"])
     return out
 
 
