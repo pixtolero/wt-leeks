@@ -305,7 +305,12 @@ def event_text(raw: str) -> str:
     """History entries are stored as {"k": key, "a": args} so they follow the UI language."""
     try:
         d = json.loads(raw)
-        return tr("ev." + d["k"], **d.get("a", {}))
+        args = d.get("a", {})
+        label = tr("ev." + d["k"], **args)
+        previous, current = args.get("previous_status"), args.get("new_status")
+        if previous and current and previous != current:
+            label += f" ({status_label(previous)} → {status_label(current)})"
+        return label
     except (ValueError, KeyError, TypeError):
         return raw   # entries written by an older version (plain text)
 
