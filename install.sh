@@ -9,12 +9,12 @@ ICON_DIR="$DATA_HOME/icons/hicolor/scalable/apps"
 PYTHON="${PYTHON:-python3}"
 
 if [[ ! -f "$SCRIPT_DIR/wt_leak_tracker.py" ]]; then
-  echo "Erreur : lance install.sh depuis le dossier contenant wt_leak_tracker.py." >&2
+  echo "Error: run install.sh from the directory containing wt_leak_tracker.py." >&2
   exit 1
 fi
 
 if ! "$PYTHON" -c 'import requests, bs4, gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")' >/dev/null 2>&1; then
-  echo "Installation des dépendances système…"
+  echo "Installing system dependencies…"
   if command -v apt-get >/dev/null 2>&1; then
     sudo apt-get update
     sudo apt-get install -y python3 python3-gi python3-requests python3-bs4 gir1.2-gtk-4.0 gir1.2-adw-1
@@ -23,12 +23,12 @@ if ! "$PYTHON" -c 'import requests, bs4, gi; gi.require_version("Gtk", "4.0"); g
   elif command -v pacman >/dev/null 2>&1; then
     sudo pacman -Sy --needed --noconfirm python gtk4 libadwaita python-gobject python-requests python-beautifulsoup4
   else
-    echo "Installe Python 3, PyGObject, GTK 4, libadwaita, requests et beautifulsoup4 manuellement." >&2
+    echo "Please install Python 3, PyGObject, GTK 4, libadwaita, requests, and beautifulsoup4 manually." >&2
     exit 1
   fi
 fi
 
-"$PYTHON" -c 'import requests, bs4, gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")' || { echo "Dépendances indisponibles pour $PYTHON." >&2; exit 1; }
+"$PYTHON" -c 'import requests, bs4, gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")' || { echo "Dependencies are unavailable for $PYTHON." >&2; exit 1; }
 mkdir -p "$APP_DIR" "$APPLICATIONS_DIR" "$ICON_DIR"
 install -m 755 "$SCRIPT_DIR/wt_leak_tracker.py" "$APP_DIR/wt_leak_tracker.py"
 install -m 644 "$SCRIPT_DIR/icons/$APP_ID.svg" "$ICON_DIR/$APP_ID.svg"
@@ -46,4 +46,4 @@ StartupNotify=true
 EOF
 chmod 644 "$APPLICATIONS_DIR/$APP_ID.desktop"
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPLICATIONS_DIR" >/dev/null 2>&1 || true
-echo "Installation terminée. Lance WT Leak Tracker depuis le menu des applications."
+echo "Installation complete. Launch WT Leak Tracker from your applications menu."
