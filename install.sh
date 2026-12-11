@@ -13,17 +13,17 @@ if [[ ! -f "$SCRIPT_DIR/wt_leak_tracker.py" ]]; then
   exit 1
 fi
 
-if ! "$PYTHON" -c 'import requests, bs4, gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")' >/dev/null 2>&1; then
+if ! "$PYTHON" -c 'import requests, bs4, reportlab, gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")' >/dev/null 2>&1; then
   echo "Installing system dependencies…"
   if command -v apt-get >/dev/null 2>&1; then
     sudo apt-get update
-    sudo apt-get install -y python3 python3-gi python3-requests python3-bs4 gir1.2-gtk-4.0 gir1.2-adw-1
+    sudo apt-get install -y python3 python3-gi python3-requests python3-bs4 python3-reportlab gir1.2-gtk-4.0 gir1.2-adw-1
   elif command -v dnf >/dev/null 2>&1; then
-    sudo dnf install -y python3 python3-gobject python3-requests python3-beautifulsoup4 gtk4 libadwaita
+    sudo dnf install -y python3 python3-gobject python3-requests python3-beautifulsoup4 python3-reportlab gtk4 libadwaita
   elif command -v pacman >/dev/null 2>&1; then
-    sudo pacman -Sy --needed --noconfirm python gtk4 libadwaita python-gobject python-requests python-beautifulsoup4
+    sudo pacman -Sy --needed --noconfirm python gtk4 libadwaita python-gobject python-requests python-beautifulsoup4 python-reportlab
   else
-    echo "Please install Python 3, PyGObject, GTK 4, libadwaita, requests, and beautifulsoup4 manually." >&2
+    echo "Please install Python 3, PyGObject, GTK 4, libadwaita, requests, beautifulsoup4, and reportlab manually." >&2
     exit 1
   fi
 fi
