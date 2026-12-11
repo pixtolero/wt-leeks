@@ -1819,15 +1819,12 @@ class LeakWindow(Adw.ApplicationWindow):
         self.overlay = Adw.ToastOverlay()
         tv = Adw.ToolbarView()
 
-        # title bar: add, import | search | sync, settings
+        # title bar: import | search | sync, settings
         hb = Adw.HeaderBar()
         self.search = Gtk.SearchEntry(placeholder_text=tr("search.ph"), hexpand=True)
         self.search.set_size_request(360, -1)
         self.search.connect("search-changed", lambda *_: self.refilter())
         hb.set_title_widget(self.search)
-        add = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=tr("tip.add"))
-        add.connect("clicked", lambda *_: self.open_editor(None))
-        hb.pack_start(add)
         imp = Gtk.Button(icon_name="document-open-symbolic", tooltip_text=tr("tip.import"))
         imp.connect("clicked", lambda *_: self.import_file())
         hb.pack_start(imp)
