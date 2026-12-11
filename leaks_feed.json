@@ -1,7 +1,7 @@
 {
  "format": "wt-leeks-feed",
  "version": 1,
- "updated": "2026-12-11T09:25:00+01:00",
+ "updated": "2026-12-11T09:50:00+01:00",
  "leaks": [
   {
    "id": "4100361e3e87",
@@ -119,6 +119,96 @@
    "nation": "USSR",
    "category": "Ground",
    "note": "Source: SnailMines Discord. Community leak; not independently confirmed.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "c8a100000001",
+   "name": "T-90A Trophy (captured)",
+   "nation": "USA",
+   "category": "Ground",
+   "note": "Source: old Discord leak. Described as a captured vehicle for the USA.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "c8a100000002",
+   "name": "T-80BVM (2023)",
+   "nation": "USSR",
+   "category": "Ground",
+   "note": "Source: old Discord leak.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "c8a100000003",
+   "name": "Strela-1M",
+   "nation": "USSR",
+   "category": "Ground",
+   "note": "Source: old Discord leak.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "c8a100000004",
+   "name": "Leopard 1 Cockerill 3105",
+   "nation": "Unknown",
+   "category": "Ground",
+   "note": "Source: old Discord leak. The source information provided does not specify a nation.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "c8a100000005",
+   "name": "LCG 101",
+   "nation": "Britain",
+   "category": "Naval",
+   "note": "Source: old Discord leak. Nation inferred from the British LCG designation/context; not explicit in the supplied text.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "c8a100000006",
+   "name": "Manxman",
+   "nation": "Britain",
+   "category": "Naval",
+   "note": "Source: old Discord leak.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "c8a100000007",
+   "name": "Leopard 2A4 (48th SAR)",
+   "nation": "China",
+   "category": "Ground",
+   "note": "Source: old Discord leak. Marked as a squadron vehicle; source shows China and Singapore flags. Nation attribution is ambiguous in the supplied text.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "c8a100000008",
+   "name": "ZA-35 HMV",
+   "nation": "South Africa",
+   "category": "Ground",
+   "note": "Source: old Discord leak.",
+   "status": "unused",
+   "added": "2026-12-11",
+   "images": []
+  },
+  {
+   "id": "c8a100000009",
+   "name": "USS Firebolt",
+   "nation": "USA",
+   "category": "Naval",
+   "note": "Source: old Discord leak.",
    "status": "unused",
    "added": "2026-12-11",
    "images": []
