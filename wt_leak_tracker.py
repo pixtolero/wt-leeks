@@ -174,6 +174,10 @@ STR = {
         "ev.api_match_rejected": "Rejected WT Vehicles API match: {identifier}",
         "api.review_title": "Possible WT Vehicles API match", "api.review_desc": "The API found a possible match. Confirm it before changing this leak status.",
         "api.confirm": "Confirm match", "api.reject": "Reject match", "api.version": "Detected patch version: {version}",
+        "d.identity": "Record identity", "d.source": "Source", "d.origin": "Leak type", "d.record_id": "Internal ID",
+        "d.source_id": "Source identifier", "d.updated": "Last database update", "d.source_open": "Open original source",
+        "d.timeline_empty": "No history recorded yet", "d.gallery_empty": "No screenshots attached",
+        "d.overview": "Vehicle overview", "d.provenance": "Tracking information", "d.activity": "Activity history",
     },
     "fr": {
         "app.title": "WT Leaks Tracker", "images": "Images",
@@ -248,6 +252,10 @@ STR = {
         "ev.api_match_rejected": "Correspondance API WT Vehicles rejetée : {identifier}",
         "api.review_title": "Correspondance API WT Vehicles possible", "api.review_desc": "L’API a trouvé une correspondance possible. Confirmez-la avant de changer le statut du leak.",
         "api.confirm": "Confirmer", "api.reject": "Rejeter", "api.version": "Version du patch détectée : {version}",
+        "d.identity": "Identification de la fiche", "d.source": "Source", "d.origin": "Type de leak", "d.record_id": "ID interne",
+        "d.source_id": "Identifiant source", "d.updated": "Dernière mise à jour", "d.source_open": "Ouvrir la source originale",
+        "d.timeline_empty": "Aucun historique enregistré", "d.gallery_empty": "Aucune capture associée",
+        "d.overview": "Aperçu du véhicule", "d.provenance": "Informations de suivi", "d.activity": "Historique d'activité",
     },
 }
 # Additional UI languages (untranslated specialist messages fall back to English).
@@ -1609,6 +1617,12 @@ CSS = """
 .badge-new     { background: @accent_bg_color; color: @accent_fg_color; }
 dropdown.filter-active > button { box-shadow: inset 0 0 0 2px @accent_color; }
 .thumb-tile { min-width: 180px; min-height: 112px; }
+.detail-hero { padding: 18px; border-radius: 14px; background: alpha(@accent_bg_color, 0.10); }
+.detail-card { padding: 16px; border-radius: 12px; background: alpha(@window_fg_color, 0.045); }
+.detail-section-title { font-weight: 700; font-size: 1.05em; }
+.detail-value { font-weight: 600; }
+.detail-meta-label { color: alpha(@window_fg_color, 0.68); font-size: 0.9em; }
+.detail-timeline { padding: 8px 0; border-bottom: 1px solid alpha(@window_fg_color, 0.10); }
 """
 
 
@@ -2181,22 +2195,30 @@ class LeakWindow(Adw.ApplicationWindow):
         if not v:
             self.detail_stack.set_visible_child_name("empty")
             return
-        clamp = Adw.Clamp(maximum_size=760)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
-        _margins(box, 20)
-        clamp.set_child(box)
 
-        box.append(_label(v["name"], css="title-1", wrap=True))
-        badges = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        clamp = Adw.Clamp(maximum_size=820)
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        _margins(page, 20)
+        clamp.set_child(page)
+
+        # Hero: name, status and provenance are immediately readable.
+        hero = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        hero.add_css_class("detail-hero")
+        hero.append(_label(v["name"], css="title-1", wrap=True))
+        badges = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=7)
+        badges.set_homogeneous(False)
         badges.append(_badge(status_label(v["status"]), STATUS_CLASS[v["status"]]))
         src = tr("src." + v["source"]) + (tr("src.leaked_suffix") if v["origin"] == "leaked" else "")
         badges.append(_badge(src, "badge-source"))
-        box.append(badges)
+        if v["origin"] == "unused":
+            badges.append(_badge(tr("group.unused_assets"), "badge-source"))
+        hero.append(badges)
+        page.append(hero)
 
-        # main image: local copy of the gszabi99 image (kept even after the site drops the entry)
+        # Main image stays prominent but does not dominate the information.
         local = v.get("image_path")
         if local and Path(local).is_file():
-            box.append(self._picture(local, 560, 320))
+            page.append(self._picture(local, 680, 360))
         elif v["image_url"]:
             if vid in self._failed:
                 miss = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
@@ -2204,36 +2226,64 @@ class LeakWindow(Adw.ApplicationWindow):
                 link = Gtk.Button(label=tr("d.src_image"))
                 link.connect("clicked", lambda *_: Gtk.UriLauncher.new(v["image_url"]).launch(self, None, None))
                 miss.append(link)
-                box.append(miss)
+                page.append(miss)
             else:
                 load = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
                 load.append(Gtk.Spinner(spinning=True))
                 load.append(_label(tr("d.image_loading"), css="dim-label"))
-                box.append(load)
+                page.append(load)
                 self.fetch_image_async(vid)
 
-        grid = Gtk.Grid(column_spacing=18, row_spacing=6)
-        rows = [
+        def section(title):
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            card.add_css_class("detail-card")
+            card.append(_label(title, css="detail-section-title"))
+            page.append(card)
+            return card
+
+        def add_grid(card, rows):
+            grid = Gtk.Grid(column_spacing=20, row_spacing=10)
+            for i, (key, value) in enumerate(rows):
+                key_label = _label(key, css="detail-meta-label", wrap=True)
+                value_label = _label(str(value) if value not in (None, "") else "—", wrap=True)
+                value_label.add_css_class("detail-value")
+                value_label.set_selectable(True)
+                grid.attach(key_label, 0, i, 1, 1)
+                grid.attach(value_label, 1, i, 1, 1)
+            card.append(grid)
+
+        overview = section(tr("d.overview"))
+        add_grid(overview, [
             (tr("d.nation"), nation_display(v["nation"])),
             (tr("d.category"), category_display(v["category"])),
-            (tr("d.tracked"), v["tracked_at"][:10]),
-            (tr("d.first"), " · ".join(x for x in (v["first_seen_date"], v["first_seen_version"]) if x) or "—"),
             (tr("d.version"), v["release_version"] or ("—" if v["status"] != "added_to_game" else tr("d.unknown"))),
-            (tr("d.changed"), v["status_changed_at"][:10]),
+            (tr("d.first"), " · ".join(x for x in (v["first_seen_date"], v["first_seen_version"]) if x) or "—"),
+            (tr("d.changed"), v["status_changed_at"][:16].replace("T", " ")),
             (tr("d.note"), v["note"] or "—"),
-        ]
-        for i, (k, val) in enumerate(rows):
-            grid.attach(_label(k, css="dim-label"), 0, i, 1, 1)
-            lab = _label(val, wrap=True)
-            lab.set_selectable(True)
-            grid.attach(lab, 1, i, 1, 1)
-        box.append(grid)
+        ])
+
+        provenance = section(tr("d.provenance"))
+        source_id = v.get("uid") or "—"
+        origin_label = tr("src.leaked_suffix").strip(" ·") if v["origin"] == "leaked" else (
+            tr("group.unused_assets") if v["origin"] == "unused" else "—")
+        add_grid(provenance, [
+            (tr("d.source"), src),
+            (tr("d.origin"), origin_label),
+            (tr("d.record_id"), f'#{v["id"]}'),
+            (tr("d.source_id"), source_id),
+            (tr("d.tracked"), v["tracked_at"][:16].replace("T", " ")),
+            (tr("d.updated"), v["status_changed_at"][:16].replace("T", " ")),
+        ])
+        if v.get("image_url"):
+            source_btn = Gtk.Button(label=tr("d.source_open"))
+            source_btn.set_halign(Gtk.Align.START)
+            source_btn.add_css_class("flat")
+            source_btn.connect("clicked", lambda *_: Gtk.UriLauncher.new(v["image_url"]).launch(self, None, None))
+            provenance.append(source_btn)
 
         api_review = self.store.api_review(vid)
         if api_review:
-            review_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            review_box.add_css_class("card")
-            review_box.append(_label(tr("api.review_title"), css="heading"))
+            review_box = section(tr("api.review_title"))
             review_box.append(_label(tr("api.review_desc"), wrap=True, css="dim-label"))
             review_box.append(_label(api_review["identifier"], wrap=True))
             if api_review["version"]:
@@ -2248,27 +2298,35 @@ class LeakWindow(Adw.ApplicationWindow):
             review_actions.append(accept_btn)
             review_actions.append(reject_btn)
             review_box.append(review_actions)
-            box.append(review_box)
 
-        box.append(_label(tr("d.history"), css="heading"))
-        hist = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        for ev in self.store.events(vid):
-            hist.append(_label(f"{ev['ts'][:16].replace('T', ' ')}  —  {event_text(ev['text'])}",
-                               wrap=True, css="caption"))
-        box.append(hist)
+        history = section(tr("d.activity"))
+        events = self.store.events(vid)
+        if events:
+            for ev in events:
+                line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+                line.add_css_class("detail-timeline")
+                line.append(_label(ev["ts"][:16].replace("T", " "), css="caption"))
+                desc = _label(event_text(ev["text"]), wrap=True, css="caption")
+                desc.set_hexpand(True)
+                line.append(desc)
+                history.append(line)
+        else:
+            history.append(_label(tr("d.timeline_empty"), css="dim-label"))
 
         shots = self.store.images(vid)
+        gallery = section(tr("d.screens"))
         if shots:
-            box.append(_label(tr("d.screens"), css="heading"))
             flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4,
                                column_spacing=8, row_spacing=8, homogeneous=True)
             for im in shots:
                 flow.append(self._picture(im["path"], 180, 112))
-            box.append(flow)
+            gallery.append(flow)
+        else:
+            gallery.append(_label(tr("d.gallery_empty"), css="dim-label"))
 
-        # actions only for leaks entered by hand; gszabi99 entries are read-only and update by themselves
+        # Actions only for manually managed records.
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        actions.set_margin_top(8)
+        actions.set_margin_top(4)
         if v["source"] == "manual" and v["status"] != "added_to_game":
             b = Gtk.Button(label=tr("btn.mark"))
             b.add_css_class("suggested-action")
@@ -2282,7 +2340,8 @@ class LeakWindow(Adw.ApplicationWindow):
             b.add_css_class("destructive-action")
             b.connect("clicked", lambda *_: self.delete(v))
             actions.append(b)
-            box.append(actions)
+        if actions.get_first_child() is not None:
+            page.append(actions)
 
         self.detail_scroll.set_child(clamp)
         self.detail_stack.set_visible_child_name("detail")
