@@ -8,7 +8,8 @@ A GTK 4 / libadwaita desktop application for tracking War Thunder vehicles found
 - Community JSON feed enabled by default: [leaks_feed.json](https://raw.githubusercontent.com/pixtolero/wt-leeks/main/leaks_feed.json).
 - Manually add leak reports and screenshots.
 - Search and filter by category, status, and nation.
-- Track history and detect when vehicles appear in the game.
+- Keep a timestamped history of status transitions, including previous and new statuses.
+- Review possible WT Vehicles API matches and confirm or reject them before a leak is marked in game.
 - Export a dated snapshot of the current leak status as Markdown or PDF.
 - Cross-check newly added vehicle identifiers against the [WT Vehicles API](https://wtvehiclesapi.duckdns.org/docs/) and record the patch version when available.
 - Localized interface: English, French, Spanish, German, Russian, and Italian.
@@ -61,9 +62,9 @@ Set `WT_LEAKS_TRACKER_HOME` to use a different data directory.
 
 ## Automatic in-game detection
 
-In addition to the gszabi99 changelog, each sync checks the public [WT Vehicles API](https://wtvehiclesapi.duckdns.org/docs/). The first successful API sync stores a baseline; later syncs compare vehicle identifiers and only auto-mark a tracked leak when a newly appearing identifier matches its normalized name, nation, and vehicle category unambiguously. The vehicle detail endpoint supplies the patch version when available.
+In addition to the gszabi99 changelog, each sync checks the public [WT Vehicles API](https://wtvehiclesapi.duckdns.org/docs/). The first successful API sync stores a baseline; later syncs compare newly appearing vehicle identifiers against tracked leaks by normalized name, nation, and vehicle category. A unique candidate is shown in the vehicle detail page for manual confirmation or rejection; the app never changes a leak to “In game” from an API match without confirmation. The vehicle detail endpoint supplies the patch version when available.
 
-The API catalogue is paginated and cached locally in the SQLite database. If the API is unavailable or a match is ambiguous, no API-based status change is made; the regular gszabi99 and community-feed syncs continue normally.
+The API catalogue is paginated and cached locally in the SQLite database. Ambiguous matches are ignored, and API outages do not interrupt the regular gszabi99 and community-feed syncs. Status history records the previous and new status for each transition.
 
 ## Community feed
 
