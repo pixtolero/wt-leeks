@@ -34,6 +34,30 @@ The installer supports apt, dnf, and pacman-based distributions. It installs the
 
 Launch **WT Leaks Tracker** from your desktop application menu.
 
+### System-wide install (Makefile)
+
+To install for all users into `/usr` (`/usr/bin/wt-leak-tracker`, `/usr/share/applications`, `/usr/share/icons/hicolor`):
+
+```bash
+sudo make install
+```
+
+`PREFIX` and `DESTDIR` are honored (`sudo make install PREFIX=/usr/local DESTDIR=...`). Remove it with `sudo make uninstall`.
+
+### Packages (deb, rpm, arch) and Nix
+
+Release builds for Debian, RPM, and Arch Linux are produced with [nfpm](https://nfpm.goreleaser.com/) from `packaging/nfpm.yaml` and published as assets on [GitHub Releases](https://github.com/pixtolero/wt-leeks/releases) for every `v*` tag. The same workflow builds and checks the Nix flake: on NixOS (or any system with Nix) install or run with:
+
+```bash
+nix run github:pixtolero/wt-leeks
+```
+
+To build packages by hand:
+
+```bash
+VERSION=$(git describe --tags --always) nfpm package -f packaging/nfpm.yaml -p deb -t dist/   # or -p rpm / -p arch
+```
+
 To run it manually:
 
 ```bash

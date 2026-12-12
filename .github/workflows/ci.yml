@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Test (make + smoke)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-requests python3-bs4 python3-reportlab \
+            gir1.2-gtk-4.0 gir1.2-adw-1
+
+      - name: make check
+        run: make check
+
+      - name: make install / uninstall into a staging prefix
+        run: |
+          make install DESTDIR="$PWD/.stage"
+          test -x .stage/usr/bin/wt-leak-tracker
+          test -f .stage/usr/share/applications/io.github.pixtolero.WTLeaksTracker.desktop
+          test -f .stage/usr/share/icons/hicolor/scalable/apps/io.github.pixtolero.WTLeaksTracker.svg
+          make uninstall DESTDIR="$PWD/.stage"
+          test ! -e .stage/usr/bin/wt-leak-tracker
+          test ! -e .stage/usr/share/applications/io.github.pixtolero.WTLeaksTracker.desktop
+          test ! -e .stage/usr/share/icons/hicolor/scalable/apps/io.github.pixtolero.WTLeaksTracker.svg
+
+      - name: CLI smoke test (--sync --html)
+        run: |
+          export WT_LEAKS_TRACKER_HOME="$PWD/.data"
+          python3 wt_leak_tracker.py --feed-url ""
+          python3 wt_leak_tracker.py --sync --html packaging/test-site.html --no-images
+
+  packages:
+    name: Packages (${{ matrix.format }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        format: [deb, rpm, archlinux]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/nfpm-build
+        with:
+          format: ${{ matrix.format }}
+
+  nix:
+    name: Nix build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v29
+
+      - run: |
+          nix build .
+          nix flake check

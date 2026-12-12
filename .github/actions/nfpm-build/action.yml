@@ -1,0 +1,28 @@
+name: 'Build a package with nfpm'
+description: 'Builds a deb, rpm or archlinux (pacman) package from packaging/nfpm.yaml'
+inputs:
+  format:
+    description: 'nfpm packager: deb, rpm or archlinux'
+    required: true
+  version:
+    description: 'Package version'
+    default: '0.0.0-snapshot'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      with:
+        go-version: stable
+    - name: Install nfpm
+      shell: bash
+      run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
+    - name: Build ${{ inputs.format }} package
+      shell: bash
+      run: |
+        mkdir -p dist
+        VERSION="${{ inputs.version }}" nfpm package -f packaging/nfpm.yaml -p ${{ inputs.format }} -t dist/
+        ls -l dist/
+    - uses: actions/upload-artifact@v4
+      with:
+        name: package-${{ inputs.format }}
+        path: dist/*

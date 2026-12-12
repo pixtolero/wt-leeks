@@ -1,0 +1,46 @@
+name: Packaging
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package version (empty = 0.0.0-<short sha>)"
+        required: false
+        default: ""
+
+jobs:
+  packages:
+    name: Build ${{ matrix.format }} package
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        format: [deb, rpm, archlinux]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set version
+        id: version
+        run: |
+          if [ -n "${{ inputs.version }}" ]; then
+            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=0.0.0-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: ./.github/actions/nfpm-build
+        with:
+          format: ${{ matrix.format }}
+          version: ${{ steps.version.outputs.version }}
+
+  nix:
+    name: Build Nix package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v29
+
+      - run: |
+          nix build .
+          nix flake check
+          echo "result:" $(readlink -f result)
