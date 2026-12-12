@@ -4,6 +4,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HOME = tempfile.mkdtemp()
@@ -90,6 +91,26 @@ class SyncTests(unittest.TestCase):
         text = out.read_text(encoding="utf-8")
         self.assertIn("**Leaked: 1**", text)
         self.assertNotIn("| leaked |", text)
+
+
+class UpdateCheckTests(unittest.TestCase):
+    def check(self, payload=None, error=None):
+        response = mock.Mock(**{"json.return_value": payload})
+        with mock.patch.object(wt.requests, "get", return_value=response, side_effect=error):
+            return wt.check_for_update("0.1.5")
+
+    def test_newer_release_is_reported(self):
+        self.assertEqual(self.check({"tag_name": "v0.1.10"}), "0.1.10")
+
+    def test_same_or_older_release_is_ignored(self):
+        self.assertIsNone(self.check({"tag_name": "v0.1.5"}))
+        self.assertIsNone(self.check({"tag_name": "v0.1.4"}))
+
+    def test_failures_are_silent(self):
+        self.assertIsNone(self.check(error=wt.requests.ConnectionError()))
+        self.assertIsNone(self.check({"message": "rate limit"}))
+        self.assertIsNone(self.check([]))
+        self.assertIsNone(self.check({"tag_name": "nightly"}))
 
 
 if __name__ == "__main__":

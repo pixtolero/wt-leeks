@@ -8,6 +8,7 @@ A GTK 4 / libadwaita desktop application for tracking War Thunder vehicles found
 - Community JSON feed enabled by default: [leaks_feed.json](https://raw.githubusercontent.com/pixtolero/wt-leeks/main/leaks_feed.json).
 - Import leak reports and screenshots from a JSON file.
 - Search and filter by category, status, and nation.
+- Check for a newer release at startup and show a download banner (nothing is installed automatically).
 - Keep a timestamped history of status transitions, including previous and new statuses.
 - Review possible WT Vehicles API matches and confirm or reject them before a leak is marked in game.
 - Export a dated snapshot of the current leak status as Markdown or PDF.

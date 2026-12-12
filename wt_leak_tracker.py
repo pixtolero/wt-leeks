@@ -57,7 +57,10 @@ except (ImportError, ValueError):
 
     Adw = Gdk = GdkPixbuf = Gio = GLib = Gtk = _Stub()
 
+__version__ = "0.1.5"        # must match the release tag (checked by the release workflow)
 APP_ID = "io.github.pixtolero.WTLeaksTracker"
+RELEASES_URL = "https://github.com/pixtolero/wt-leeks/releases"
+LATEST_RELEASE_API = "https://api.github.com/repos/pixtolero/wt-leeks/releases/latest"
 SITE_URL = "https://gszabi99.github.io/"
 DATA_DIR = Path(
     os.environ.get("WT_LEAKS_TRACKER_HOME")
@@ -104,7 +107,8 @@ LANG = "en"
 STR = {
     "en": {
         "app.title": "WT Leaks Tracker", "images": "Images",
-        "search.ph": "Search vehicles…", "tip.add": "Add a leak manually", "tip.import": "Import leaks from a file…",
+        "search.ph": "Search vehicles…",
+        "update.available": "Version {version} is available (installed: {current})", "update.download": "Download", "tip.add": "Add a leak manually", "tip.import": "Import leaks from a file…",
         "tip.sync": "Sync with gszabi99", "tip.settings": "Settings", "tip.remove_shot": "Remove this screenshot",
         "all.groups": "All sources", "group.unused_assets": "Unused Assets", "group.community_leaks": "Community Leaks",
         "all.cats": "All categories", "all.status": "All statuses", "all.nations": "All nations",
@@ -182,7 +186,8 @@ STR = {
     },
     "fr": {
         "app.title": "WT Leaks Tracker", "images": "Images",
-        "search.ph": "Rechercher un véhicule…", "tip.add": "Ajouter un leak manuellement",
+        "search.ph": "Rechercher un véhicule…",
+        "update.available": "La version {version} est disponible (installée : {current})", "update.download": "Télécharger", "tip.add": "Ajouter un leak manuellement",
         "tip.import": "Importer des leaks depuis un fichier…", "tip.sync": "Synchroniser avec gszabi99",
         "tip.settings": "Paramètres", "tip.remove_shot": "Retirer cette capture",
         "all.groups": "Toutes les sources", "group.unused_assets": "Assets inutilisés", "group.community_leaks": "Leaks communautaires",
@@ -261,7 +266,7 @@ STR = {
     },
 }
 # Additional UI languages (untranslated specialist messages fall back to English).
-for _code, _messages in {"es":{"search.ph":"Buscar vehículos…","tip.add":"Añadir leak manualmente","tip.import":"Importar leaks desde un archivo…","tip.sync":"Sincronizar con gszabi99","tip.settings":"Configuración","all.cats":"Todas las categorías","all.status":"Todos los estados","all.nations":"Todas las naciones","no_results":"No hay leaks para mostrar","empty.title":"Selecciona un leak","empty.desc":"Aquí aparecen los detalles, capturas e historial.\n\nAviso: los leaks y recursos sin usar no tienen por qué llegar al juego. Gaijin tiene la última palabra.","status.active":"Activos","status.unused":"Sin usar","status.leaked":"Filtrado","status.added_to_game":"En el juego","status.removed_from_files":"Eliminado de los archivos","d.nation":"Nación","d.category":"Categoría","d.tracked":"Seguido desde","d.first":"Visto por primera vez","d.version":"Versión del juego","d.changed":"Último cambio","d.note":"Nota","d.screens":"Capturas","d.history":"Historial","btn.mark":"Marcar como disponible en el juego","btn.edit":"Editar","btn.delete":"Eliminar","btn.cancel":"Cancelar","btn.save":"Guardar","editor.add":"Añadir un leak","editor.edit":"Editar leak","f.name":"Nombre del vehículo","f.nation":"Nación","f.category":"Categoría","f.note":"Nota (fuente, enlace, fecha…)","t.saved":"Leak guardado","t.deleted":"Leak eliminado","set.title":"Configuración","set.general":"General","set.language":"Idioma","set.language_desc":"Se aplica inmediatamente.","set.data":"Carpeta de datos","import.title":"Importar leaks","badge.new":"Nuevo","src.community":"Comunidad","notif.title":"Nuevos leaks","set.feed_group":"Feed comunitario","set.feed_url":"URL del feed","set.never":"Nunca","set.maint":"Mantenedor"},"de":{"search.ph":"Fahrzeuge suchen…","tip.add":"Leak manuell hinzufügen","tip.import":"Leaks aus Datei importieren…","tip.sync":"Mit gszabi99 synchronisieren","tip.settings":"Einstellungen","all.cats":"Alle Kategorien","all.status":"Alle Status","all.nations":"Alle Nationen","no_results":"Keine Leaks vorhanden","empty.title":"Leak auswählen","empty.desc":"Details, Screenshots und Verlauf erscheinen hier.\n\nHinweis: Leaks und ungenutzte Assets werden nicht zwangsläufig ins Spiel übernommen. Das letzte Wort hat Gaijin.","status.active":"Aktiv","status.unused":"Ungenutzt","status.leaked":"Geleakt","status.added_to_game":"Im Spiel","status.removed_from_files":"Aus Dateien entfernt","d.nation":"Nation","d.category":"Kategorie","d.tracked":"Erfasst seit","d.first":"Zuerst gesehen","d.version":"Spielversion","d.changed":"Letzte Änderung","d.note":"Notiz","d.screens":"Screenshots","d.history":"Verlauf","btn.mark":"Als im Spiel markieren","btn.edit":"Bearbeiten","btn.delete":"Löschen","btn.cancel":"Abbrechen","btn.save":"Speichern","editor.add":"Leak hinzufügen","editor.edit":"Leak bearbeiten","f.name":"Fahrzeugname","f.nation":"Nation","f.category":"Kategorie","f.note":"Notiz (Quelle, Link, Datum…)","t.saved":"Leak gespeichert","t.deleted":"Leak gelöscht","set.title":"Einstellungen","set.general":"Allgemein","set.language":"Sprache","set.language_desc":"Wird sofort angewendet.","set.data":"Datenordner","import.title":"Leaks importieren","badge.new":"Neu","src.community":"Community","notif.title":"Neue Leaks","set.feed_group":"Community-Feed","set.feed_url":"Feed-URL","set.never":"Nie","set.maint":"Maintainer"},"ru":{"search.ph":"Поиск техники…","tip.add":"Добавить утечку вручную","tip.import":"Импортировать утечки из файла…","tip.sync":"Синхронизация с gszabi99","tip.settings":"Настройки","all.cats":"Все категории","all.status":"Все статусы","all.nations":"Все нации","no_results":"Нет утечек для отображения","empty.title":"Выберите утечку","empty.desc":"Здесь отображаются сведения, снимки и история.\n\nВажно: утечки и неиспользуемые ресурсы не обязательно попадут в игру. Последнее слово остаётся за Gaijin.","status.active":"Активные","status.unused":"Неиспользуемая","status.leaked":"Утечка","status.added_to_game":"В игре","status.removed_from_files":"Удалена из файлов","d.nation":"Нация","d.category":"Категория","d.tracked":"Отслеживается с","d.first":"Впервые замечена","d.version":"Версия игры","d.changed":"Последнее изменение","d.note":"Заметка","d.screens":"Снимки","d.history":"История","btn.mark":"Отметить как добавленную в игру","btn.edit":"Изменить","btn.delete":"Удалить","btn.cancel":"Отмена","btn.save":"Сохранить","editor.add":"Добавить утечку","editor.edit":"Изменить утечку","f.name":"Название техники","f.nation":"Нация","f.category":"Категория","f.note":"Заметка (источник, ссылка, дата…)","t.saved":"Утечка сохранена","t.deleted":"Утечка удалена","set.title":"Настройки","set.general":"Общие","set.language":"Язык","set.language_desc":"Применяется немедленно.","set.data":"Папка данных","import.title":"Импорт утечек","badge.new":"Новая","src.community":"Сообщество","notif.title":"Новые утечки","set.feed_group":"Лента сообщества","set.feed_url":"URL ленты","set.never":"Никогда","set.maint":"Сопровождающий"},"it":{"search.ph":"Cerca veicoli…","tip.add":"Aggiungi leak manualmente","tip.import":"Importa leak da un file…","tip.sync":"Sincronizza con gszabi99","tip.settings":"Impostazioni","all.cats":"Tutte le categorie","all.status":"Tutti gli stati","all.nations":"Tutte le nazioni","no_results":"Nessun leak da mostrare","empty.title":"Seleziona un leak","empty.desc":"Qui vengono mostrati dettagli, screenshot e cronologia.\n\nAvviso: leak e risorse inutilizzate non verranno necessariamente aggiunti al gioco. L’ultima parola spetta a Gaijin.","status.active":"Attivi","status.unused":"Inutilizzato","status.leaked":"Trapelato","status.added_to_game":"Nel gioco","status.removed_from_files":"Rimosso dai file","d.nation":"Nazione","d.category":"Categoria","d.tracked":"Seguito dal","d.first":"Visto per la prima volta","d.version":"Versione del gioco","d.changed":"Ultima modifica","d.note":"Nota","d.screens":"Screenshot","d.history":"Cronologia","btn.mark":"Segna come presente nel gioco","btn.edit":"Modifica","btn.delete":"Elimina","btn.cancel":"Annulla","btn.save":"Salva","editor.add":"Aggiungi un leak","editor.edit":"Modifica leak","f.name":"Nome del veicolo","f.nation":"Nazione","f.category":"Categoria","f.note":"Nota (fonte, link, data…)","t.saved":"Leak salvato","t.deleted":"Leak eliminato","set.title":"Impostazioni","set.general":"Generale","set.language":"Lingua","set.language_desc":"Applicata immediatamente.","set.data":"Cartella dati","import.title":"Importa leak","badge.new":"Nuovo","src.community":"Community","notif.title":"Nuovi leak","set.feed_group":"Feed della community","set.feed_url":"URL del feed","set.never":"Mai","set.maint":"Maintainer"}} .items():
+for _code, _messages in {"es":{"update.available":"La versión {version} está disponible (instalada: {current})","update.download":"Descargar","search.ph":"Buscar vehículos…","tip.add":"Añadir leak manualmente","tip.import":"Importar leaks desde un archivo…","tip.sync":"Sincronizar con gszabi99","tip.settings":"Configuración","all.cats":"Todas las categorías","all.status":"Todos los estados","all.nations":"Todas las naciones","no_results":"No hay leaks para mostrar","empty.title":"Selecciona un leak","empty.desc":"Aquí aparecen los detalles, capturas e historial.\n\nAviso: los leaks y recursos sin usar no tienen por qué llegar al juego. Gaijin tiene la última palabra.","status.active":"Activos","status.unused":"Sin usar","status.leaked":"Filtrado","status.added_to_game":"En el juego","status.removed_from_files":"Eliminado de los archivos","d.nation":"Nación","d.category":"Categoría","d.tracked":"Seguido desde","d.first":"Visto por primera vez","d.version":"Versión del juego","d.changed":"Último cambio","d.note":"Nota","d.screens":"Capturas","d.history":"Historial","btn.mark":"Marcar como disponible en el juego","btn.edit":"Editar","btn.delete":"Eliminar","btn.cancel":"Cancelar","btn.save":"Guardar","editor.add":"Añadir un leak","editor.edit":"Editar leak","f.name":"Nombre del vehículo","f.nation":"Nación","f.category":"Categoría","f.note":"Nota (fuente, enlace, fecha…)","t.saved":"Leak guardado","t.deleted":"Leak eliminado","set.title":"Configuración","set.general":"General","set.language":"Idioma","set.language_desc":"Se aplica inmediatamente.","set.data":"Carpeta de datos","import.title":"Importar leaks","badge.new":"Nuevo","src.community":"Comunidad","notif.title":"Nuevos leaks","set.feed_group":"Feed comunitario","set.feed_url":"URL del feed","set.never":"Nunca","set.maint":"Mantenedor"},"de":{"update.available":"Version {version} ist verfügbar (installiert: {current})","update.download":"Herunterladen","search.ph":"Fahrzeuge suchen…","tip.add":"Leak manuell hinzufügen","tip.import":"Leaks aus Datei importieren…","tip.sync":"Mit gszabi99 synchronisieren","tip.settings":"Einstellungen","all.cats":"Alle Kategorien","all.status":"Alle Status","all.nations":"Alle Nationen","no_results":"Keine Leaks vorhanden","empty.title":"Leak auswählen","empty.desc":"Details, Screenshots und Verlauf erscheinen hier.\n\nHinweis: Leaks und ungenutzte Assets werden nicht zwangsläufig ins Spiel übernommen. Das letzte Wort hat Gaijin.","status.active":"Aktiv","status.unused":"Ungenutzt","status.leaked":"Geleakt","status.added_to_game":"Im Spiel","status.removed_from_files":"Aus Dateien entfernt","d.nation":"Nation","d.category":"Kategorie","d.tracked":"Erfasst seit","d.first":"Zuerst gesehen","d.version":"Spielversion","d.changed":"Letzte Änderung","d.note":"Notiz","d.screens":"Screenshots","d.history":"Verlauf","btn.mark":"Als im Spiel markieren","btn.edit":"Bearbeiten","btn.delete":"Löschen","btn.cancel":"Abbrechen","btn.save":"Speichern","editor.add":"Leak hinzufügen","editor.edit":"Leak bearbeiten","f.name":"Fahrzeugname","f.nation":"Nation","f.category":"Kategorie","f.note":"Notiz (Quelle, Link, Datum…)","t.saved":"Leak gespeichert","t.deleted":"Leak gelöscht","set.title":"Einstellungen","set.general":"Allgemein","set.language":"Sprache","set.language_desc":"Wird sofort angewendet.","set.data":"Datenordner","import.title":"Leaks importieren","badge.new":"Neu","src.community":"Community","notif.title":"Neue Leaks","set.feed_group":"Community-Feed","set.feed_url":"Feed-URL","set.never":"Nie","set.maint":"Maintainer"},"ru":{"update.available":"Доступна версия {version} (установлена: {current})","update.download":"Скачать","search.ph":"Поиск техники…","tip.add":"Добавить утечку вручную","tip.import":"Импортировать утечки из файла…","tip.sync":"Синхронизация с gszabi99","tip.settings":"Настройки","all.cats":"Все категории","all.status":"Все статусы","all.nations":"Все нации","no_results":"Нет утечек для отображения","empty.title":"Выберите утечку","empty.desc":"Здесь отображаются сведения, снимки и история.\n\nВажно: утечки и неиспользуемые ресурсы не обязательно попадут в игру. Последнее слово остаётся за Gaijin.","status.active":"Активные","status.unused":"Неиспользуемая","status.leaked":"Утечка","status.added_to_game":"В игре","status.removed_from_files":"Удалена из файлов","d.nation":"Нация","d.category":"Категория","d.tracked":"Отслеживается с","d.first":"Впервые замечена","d.version":"Версия игры","d.changed":"Последнее изменение","d.note":"Заметка","d.screens":"Снимки","d.history":"История","btn.mark":"Отметить как добавленную в игру","btn.edit":"Изменить","btn.delete":"Удалить","btn.cancel":"Отмена","btn.save":"Сохранить","editor.add":"Добавить утечку","editor.edit":"Изменить утечку","f.name":"Название техники","f.nation":"Нация","f.category":"Категория","f.note":"Заметка (источник, ссылка, дата…)","t.saved":"Утечка сохранена","t.deleted":"Утечка удалена","set.title":"Настройки","set.general":"Общие","set.language":"Язык","set.language_desc":"Применяется немедленно.","set.data":"Папка данных","import.title":"Импорт утечек","badge.new":"Новая","src.community":"Сообщество","notif.title":"Новые утечки","set.feed_group":"Лента сообщества","set.feed_url":"URL ленты","set.never":"Никогда","set.maint":"Сопровождающий"},"it":{"update.available":"È disponibile la versione {version} (installata: {current})","update.download":"Scarica","search.ph":"Cerca veicoli…","tip.add":"Aggiungi leak manualmente","tip.import":"Importa leak da un file…","tip.sync":"Sincronizza con gszabi99","tip.settings":"Impostazioni","all.cats":"Tutte le categorie","all.status":"Tutti gli stati","all.nations":"Tutte le nazioni","no_results":"Nessun leak da mostrare","empty.title":"Seleziona un leak","empty.desc":"Qui vengono mostrati dettagli, screenshot e cronologia.\n\nAvviso: leak e risorse inutilizzate non verranno necessariamente aggiunti al gioco. L’ultima parola spetta a Gaijin.","status.active":"Attivi","status.unused":"Inutilizzato","status.leaked":"Trapelato","status.added_to_game":"Nel gioco","status.removed_from_files":"Rimosso dai file","d.nation":"Nazione","d.category":"Categoria","d.tracked":"Seguito dal","d.first":"Visto per la prima volta","d.version":"Versione del gioco","d.changed":"Ultima modifica","d.note":"Nota","d.screens":"Screenshot","d.history":"Cronologia","btn.mark":"Segna come presente nel gioco","btn.edit":"Modifica","btn.delete":"Elimina","btn.cancel":"Annulla","btn.save":"Salva","editor.add":"Aggiungi un leak","editor.edit":"Modifica leak","f.name":"Nome del veicolo","f.nation":"Nazione","f.category":"Categoria","f.note":"Nota (fonte, link, data…)","t.saved":"Leak salvato","t.deleted":"Leak eliminato","set.title":"Impostazioni","set.general":"Generale","set.language":"Lingua","set.language_desc":"Applicata immediatamente.","set.data":"Cartella dati","import.title":"Importa leak","badge.new":"Nuovo","src.community":"Community","notif.title":"Nuovi leak","set.feed_group":"Feed della community","set.feed_url":"URL del feed","set.never":"Mai","set.maint":"Maintainer"}} .items():
     STR[_code] = _messages
 
 NATION_FR = {"USA": "États-Unis", "Germany": "Allemagne", "USSR": "URSS", "Britain": "Grande-Bretagne",
@@ -1397,6 +1402,32 @@ def format_counts(c: dict) -> str:
 
 
 # --------------------------------------------------------------------------- #
+#  Vérification de mise à jour
+# --------------------------------------------------------------------------- #
+def parse_version(text: str) -> tuple[int, ...] | None:
+    """"v1.2.3" -> (1, 2, 3); None for anything else (pre-releases, free-form tags)."""
+    m = re.fullmatch(r"v?(\d+(?:\.\d+)*)", str(text).strip())
+    return tuple(int(x) for x in m.group(1).split(".")) if m else None
+
+
+def check_for_update(current: str = __version__) -> str | None:
+    """Return the latest released version if it is newer than `current`, else None.
+    Never raises: being offline or rate-limited must not disturb the app."""
+    try:
+        r = requests.get(LATEST_RELEASE_API, timeout=10,
+                         headers={"User-Agent": "wt-leak-tracker/" + current,
+                                  "Accept": "application/vnd.github+json"})
+        r.raise_for_status()
+        latest = parse_version(r.json()["tag_name"])
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        return None
+    installed = parse_version(current)
+    if latest is None or installed is None or latest <= installed:
+        return None
+    return ".".join(map(str, latest))
+
+
+# --------------------------------------------------------------------------- #
 #  Accès base pour l'interface
 # --------------------------------------------------------------------------- #
 def nation_key(n: str):
@@ -2081,6 +2112,12 @@ class LeakWindow(Adw.ApplicationWindow):
         hb.pack_end(self.spinner)
         tv.add_top_bar(hb)
 
+        self.update_banner = Adw.Banner.new("")
+        self.update_banner.set_button_label(tr("update.download"))
+        self.update_banner.connect(
+            "button-clicked", lambda *_: Gtk.UriLauncher.new(RELEASES_URL + "/latest").launch(self, None, None))
+        tv.add_top_bar(self.update_banner)
+
         # filter bar
         fb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         _margins(fb, 6, 12)
@@ -2132,6 +2169,7 @@ class LeakWindow(Adw.ApplicationWindow):
         self.set_content(self.overlay)
 
         self.reload()
+        self.show_update()                    # keeps the banner after a language change
         if auto_sync:
             GLib.timeout_add(400, self._auto_sync)   # automatic sync at startup
 
@@ -2153,6 +2191,12 @@ class LeakWindow(Adw.ApplicationWindow):
 
     def toast(self, text: str):
         self.overlay.add_toast(Adw.Toast.new(text))
+
+    def show_update(self):
+        if self.app.new_version:
+            self.update_banner.set_title(
+                tr("update.available", version=self.app.new_version, current=__version__))
+            self.update_banner.set_revealed(True)
 
     def _auto_sync(self):
         self.start_sync()
@@ -2545,11 +2589,23 @@ class App(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         self.main_win = None
+        self.new_version: str | None = None
 
     def do_activate(self):
         if self.main_win is None:
             self.main_win = LeakWindow(self)
+            threading.Thread(target=self._update_worker, daemon=True).start()
         self.main_win.present()
+
+    def _update_worker(self):
+        version = check_for_update()
+        if version:
+            GLib.idle_add(self._update_found, version)
+
+    def _update_found(self, version: str):
+        self.new_version = version
+        self.main_win.show_update()
+        return False
 
     def rebuild(self):
         """Rebuild the main window (language change)."""

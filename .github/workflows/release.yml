@@ -18,6 +18,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check that __version__ matches the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: grep -q "^__version__ = \"${GITHUB_REF_NAME#v}\"" wt_leak_tracker.py
+
       - name: Set version from tag
         id: version
         run: |
