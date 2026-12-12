@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.pixtolero.WTLeaksTracker</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>WT Leaks Tracker</name>
+  <summary>Track War Thunder vehicles found in game files and community leak reports</summary>
+  <description>
+    <p>A GTK 4 / libadwaita desktop application for tracking War Thunder vehicles found in game files (gszabi99) and community leak reports. It synchronizes vehicle data, tracks status transitions with a full history, cross-checks newly added vehicle identifiers against the WT Vehicles API, and exports dated Markdown or PDF reports.</p>
+    <p>Leaks and unused assets are not guaranteed to be added to the game. Gaijin has the final say.</p>
+  </description>
+  <launchable type="desktop-id">io.github.pixtolero.WTLeaksTracker.desktop</launchable>
+  <url type="homepage">https://github.com/pixtolero/wt-leeks</url>
+  <url type="bugtracker">https://github.com/pixtolero/wt-leeks/issues</url>
+  <developer_name>pixtolero</developer_name>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.1" date="2026-12-12">
+      <description><p>First packaged release.</p></description>
+    </release>
+  </releases>
+</component>

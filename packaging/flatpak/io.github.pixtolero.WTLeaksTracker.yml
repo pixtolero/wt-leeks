@@ -1,0 +1,30 @@
+app-id: io.github.pixtolero.WTLeaksTracker
+runtime: org.gnome.Platform
+runtime-version: "48"
+sdk: org.gnome.Sdk
+command: wt-leak-tracker
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /share/pkgconfig
+  - /share/aclocal
+  - /share/man
+  - /lib/debug
+modules:
+  - python3-requirements.json
+  - name: wt-leaks-tracker
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 wt_leak_tracker.py /app/bin/wt-leak-tracker
+      - install -Dm644 io.github.pixtolero.WTLeaksTracker.desktop /app/share/applications/io.github.pixtolero.WTLeaksTracker.desktop
+      - install -Dm644 icons/io.github.pixtolero.WTLeaksTracker.svg /app/share/icons/hicolor/scalable/apps/io.github.pixtolero.WTLeaksTracker.svg
+      - install -Dm644 packaging/flatpak/io.github.pixtolero.WTLeaksTracker.metainfo.xml /app/share/metainfo/io.github.pixtolero.WTLeaksTracker.metainfo.xml
+    sources:
+      - type: dir
+        path: ../..
