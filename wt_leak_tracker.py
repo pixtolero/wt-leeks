@@ -57,7 +57,7 @@ except (ImportError, ValueError):
 
     Adw = Gdk = GdkPixbuf = Gio = GLib = Gtk = _Stub()
 
-APP_ID = "io.github.pixto.WTLeakTracker"
+APP_ID = "io.github.pixtolero.WTLeaksTracker"
 SITE_URL = "https://gszabi99.github.io/"
 DATA_DIR = Path(
     os.environ.get("WT_LEAKS_TRACKER_HOME")
@@ -168,6 +168,7 @@ STR = {
         "t.report_exported": "Report exported: {n} leak(s) → {path}", "t.report_export_fail": "Report export failed: {err}",
         "ev.feed_added": "Added by the community feed",
         "ev.feed_in_game": "Marked as added to the game by the community feed",
+        "ev.feed_leaked": "Marked as leaked by the community feed",
         "ev.feed_removed": "Removed from the community feed", "ev.feed_restored": "Restored by the community feed",
         "ev.api_in_game": "Confirmed in game via WT Vehicles API: {identifier} (version {version})",
         "ev.api_match_pending": "Possible WT Vehicles API match awaiting confirmation: {identifier} (version {version})",
@@ -246,6 +247,7 @@ STR = {
         "t.report_exported": "Bilan exporté : {n} leak(s) → {path}", "t.report_export_fail": "Échec de l'export du bilan : {err}",
         "ev.feed_added": "Ajouté par le flux communautaire",
         "ev.feed_in_game": "Marqué ajouté en jeu par le flux communautaire",
+        "ev.feed_leaked": "Marqué comme fuité par le flux communautaire",
         "ev.feed_removed": "Retiré du flux communautaire", "ev.feed_restored": "Restauré par le flux communautaire",
         "ev.api_in_game": "Correspondance confirmée via l’API WT Vehicles : {identifier} (version {version})",
         "ev.api_match_pending": "Correspondance possible via l’API WT Vehicles, en attente de confirmation : {identifier} (version {version})",
@@ -817,7 +819,35 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
         conn.execute("ALTER TABLE vehicles ADD COLUMN image_path TEXT NOT NULL DEFAULT ''")
     if legacy:
         _restore_legacy(conn, legacy)
+    _restore_confirmed(conn)
     return conn
+
+
+def _confirmed_key(source: str, uid: str) -> str:
+    return f"confirmed.{source}|{uid}"
+
+
+def is_confirmed_in_game(conn, source: str, uid: str) -> bool:
+    """True if the user confirmed an API match for this synced entry."""
+    return conn.execute("SELECT 1 FROM meta WHERE key=?", (_confirmed_key(source, uid),)).fetchone() is not None
+
+
+def _remember_confirmed(conn, source: str, uid: str) -> None:
+    conn.execute("INSERT OR IGNORE INTO meta(key,value) VALUES (?,?)", (_confirmed_key(source, uid), now()))
+
+
+def _restore_confirmed(conn) -> None:
+    """Backfill matches confirmed by older versions, which a later sync could revert."""
+    rows = conn.execute(
+        """SELECT v.id, v.source, v.uid, v.status, r.identifier, r.version FROM api_match_reviews r
+           JOIN vehicles v ON v.id=r.vehicle_id WHERE r.decision='confirmed' AND v.uid IS NOT NULL""").fetchall()
+    with conn:
+        for r in rows:
+            if is_confirmed_in_game(conn, r["source"], r["uid"]):
+                continue
+            _remember_confirmed(conn, r["source"], r["uid"])
+            if r["status"] != "added_to_game":
+                _set_status(conn, r["id"], "added_to_game", "api_in_game", r["version"], identifier=r["identifier"])
 
 
 def log_event(conn, vid: int, key: str, ts: str | None = None, **kw) -> None:
@@ -966,7 +996,7 @@ def apply_feed(conn: sqlite3.Connection, feed: dict, url: str, ts: str | None = 
             main_img = imgs[0] if imgs else ""
             row = prev.get(uid)
             if row is None:
-                if status == "added_to_game":
+                if status == "added_to_game" or is_confirmed_in_game(conn, "community", uid):
                     continue                      # never resurrect something already in the game
                 cur = conn.execute(
                     """INSERT INTO vehicles(name,name_norm,uid,nation,category,source,origin,status,note,
@@ -1049,7 +1079,7 @@ def purge_archived(conn: sqlite3.Connection, days: int) -> int:
     if days <= 0:
         return 0
     cutoff = (datetime.now() - timedelta(days=days)).isoformat(timespec="seconds")
-    rows = conn.execute("SELECT id, image_path FROM vehicles WHERE status<>'unused' AND status_changed_at<?", (cutoff,)).fetchall()
+    rows = conn.execute("SELECT id, image_path FROM vehicles WHERE status NOT IN ('unused','leaked') AND status_changed_at<?", (cutoff,)).fetchall()
     for r in rows:
         shots = [i["path"] for i in conn.execute("SELECT path FROM images WHERE vehicle_id=?", (r["id"],))]
         with conn:
@@ -1098,7 +1128,10 @@ def apply_sync(conn: sqlite3.Connection, items: list[dict], events: list[dict], 
             snap_uids.add(it["uid"])
             row = by_uid.get(it["uid"])
             ev_key = "detected_leaked" if it["origin"] == "leaked" else "detected_files"
+            confirmed = is_confirmed_in_game(conn, "gszabi99", it["uid"])
             if row is None:
+                if confirmed:
+                    continue                  # confirmed in game, then purged: do not bring it back
                 cur = conn.execute(
                     """INSERT INTO vehicles(name,name_norm,uid,nation,category,source,origin,status,note,
                        first_seen_date,first_seen_version,image_url,tracked_at,status_changed_at)
@@ -1117,7 +1150,7 @@ def apply_sync(conn: sqlite3.Connection, items: list[dict], events: list[dict], 
                     fields["note"] = it["note"]
             sets = ", ".join(f"{k}=?" for k in fields)
             conn.execute(f"UPDATE vehicles SET {sets} WHERE id=?", (*fields.values(), row["id"]))
-            if row["status"] != "unused":
+            if row["status"] != "unused" and not (confirmed and row["status"] == "added_to_game"):
                 _set_status(conn, row["id"], "unused", "relisted", ts=ts)
                 cnt["relisted"] += 1
 
@@ -1460,6 +1493,9 @@ class Store:
             if accept:
                 _set_status(self.conn, vid, "added_to_game", "api_in_game", row["version"],
                             identifier=row["identifier"])
+                vehicle = self.vehicle(vid)
+                if vehicle["uid"]:            # manual entries have none and are never re-imported
+                    _remember_confirmed(self.conn, vehicle["source"], vehicle["uid"])
                 decision = "confirmed"
             else:
                 log_event(self.conn, vid, "api_match_rejected", identifier=row["identifier"])
@@ -1555,8 +1591,7 @@ def export_status_markdown(store, dest: Path) -> int:
     """Export a dated snapshot of the current tracker state as Markdown."""
     rows = _report_rows(store)
     stamp = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z").strip()
-    labels = {"unused": tr("status.unused"), "added_to_game": tr("status.added_to_game"),
-              "removed_from_files": tr("status.removed_from_files")}
+    labels = {key: status_label(key) for key in STATUS_CLASS}
     counts = {key: sum(v["status"] == key for v in rows) for key in labels}
     lines = ["# WT Leaks Tracker — leak report", "", f"Generated: {stamp}", "",
              f"**Total: {len(rows)}** · " + " · ".join(f"**{labels[k]}: {counts[k]}**" for k in labels),
@@ -1585,8 +1620,7 @@ def export_status_pdf(store, dest: Path) -> int:
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 
     rows = _report_rows(store)
-    labels = {"unused": tr("status.unused"), "added_to_game": tr("status.added_to_game"),
-              "removed_from_files": tr("status.removed_from_files")}
+    labels = {key: status_label(key) for key in STATUS_CLASS}
     counts = {key: sum(v["status"] == key for v in rows) for key in labels}
     regular = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"

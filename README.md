@@ -6,7 +6,7 @@ A GTK 4 / libadwaita desktop application for tracking War Thunder vehicles found
 
 - Synchronize vehicle data with [gszabi99](https://gszabi99.github.io/).
 - Community JSON feed enabled by default: [leaks_feed.json](https://raw.githubusercontent.com/pixtolero/wt-leeks/main/leaks_feed.json).
-- Manually add leak reports and screenshots.
+- Import leak reports and screenshots from a JSON file.
 - Search and filter by category, status, and nation.
 - Keep a timestamped history of status transitions, including previous and new statuses.
 - Review possible WT Vehicles API matches and confirm or reject them before a leak is marked in game.
@@ -159,8 +159,8 @@ Feed entries are community-sourced reports, not official Gaijin announcements. T
 Remove the launcher, icon, and installed application files:
 
 ```bash
-rm -f ~/.local/share/applications/io.github.pixto.WTLeakTracker.desktop
-rm -f ~/.local/share/icons/hicolor/scalable/apps/io.github.pixto.WTLeakTracker.svg
+rm -f ~/.local/share/applications/io.github.pixtolero.WTLeaksTracker.desktop
+rm -f ~/.local/share/icons/hicolor/scalable/apps/io.github.pixtolero.WTLeaksTracker.svg
 rm -rf ~/.local/share/wt-leak-tracker/app
 ```
 
