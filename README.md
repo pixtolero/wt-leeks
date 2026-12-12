@@ -58,6 +58,16 @@ To build packages by hand:
 VERSION=$(git describe --tags --always) nfpm package -f packaging/nfpm.yaml -p deb -t dist/   # or -p rpm / -p arch
 ```
 
+### Flatpak
+
+A Flatpak manifest (`packaging/flatpak/io.github.pixtolero.WTLeaksTracker.yml`) builds the application on the GNOME 48 runtime, with `requests`, `beautifulsoup4` and `reportlab` bundled from PyPI (pinned sources in `python3-requirements.json`). Every release also publishes a single-file bundle `wt-leak-tracker.flatpak` as a release asset. To build and install it locally:
+
+```bash
+flatpak install --user --or-update org.gnome.Platform//48 org.gnome.Sdk//48
+flatpak-builder --user --install --force-clean build packaging/flatpak/io.github.pixtolero.WTLeaksTracker.yml
+flatpak run io.github.pixtolero.WTLeaksTracker
+```
+
 To run it manually:
 
 ```bash

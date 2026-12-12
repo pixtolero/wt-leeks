@@ -62,3 +62,18 @@ jobs:
       - run: |
           nix build .
           nix flake check
+
+  flatpak:
+    name: Flatpak build
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-48
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: packaging/flatpak/io.github.pixtolero.WTLeaksTracker.yml
+          bundle: wt-leak-tracker.flatpak
+          run-tests: false
