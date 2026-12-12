@@ -29,7 +29,71 @@ Python dependencies: `requests`, `beautifulsoup4`, and `reportlab` (for PDF repo
 
 ## Installation
 
-Clone the repository and run the installer from its root directory:
+Ready-made packages are published as assets on [GitHub Releases](https://github.com/pixtolero/wt-leeks/releases) for every `v*` tag.
+
+| Distribution | Recommended method |
+| --- | --- |
+| Debian, Ubuntu, Mint, Pop!\_OS | `.deb` package |
+| Fedora, RHEL, openSUSE | `.rpm` package |
+| Arch, Manjaro, EndeavourOS | Arch package |
+| NixOS | Nix flake |
+| Any distribution with Flatpak | Flatpak bundle |
+| Others / full control | From source (`install.sh` or `make`) |
+
+### Debian, Ubuntu, and derivatives
+
+Download `wt-leak-tracker_<version>_all.deb` from the [latest release](https://github.com/pixtolero/wt-leeks/releases/latest) and install it:
+
+```bash
+sudo apt install ./wt-leak-tracker_0.1.4_all.deb
+```
+
+Updates are not automatic: download and reinstall the new `.deb` for each release.
+
+### Fedora, RHEL, and openSUSE
+
+Download `wt-leak-tracker-<version>-1.noarch.rpm` from the [latest release](https://github.com/pixtolero/wt-leeks/releases/latest):
+
+```bash
+sudo dnf install ./wt-leak-tracker-0.1.4-1.noarch.rpm    # Fedora, RHEL
+sudo zypper install ./wt-leak-tracker-0.1.4-1.noarch.rpm # openSUSE
+```
+
+### Arch Linux and derivatives
+
+Download `wt-leak-tracker-<version>-1-any.pkg.tar.zst` from the [latest release](https://github.com/pixtolero/wt-leeks/releases/latest):
+
+```bash
+sudo pacman -U wt-leak-tracker-0.1.4-1-any.pkg.tar.zst
+```
+
+### NixOS (and any system with Nix)
+
+Run or install directly from the flake:
+
+```bash
+nix run github:pixtolero/wt-leeks
+```
+
+### Flatpak (any distribution)
+
+Every release publishes a single-file bundle `wt-leak-tracker.flatpak`. Install it with:
+
+```bash
+flatpak install --user ./wt-leak-tracker.flatpak
+flatpak run io.github.pixtolero.WTLeaksTracker
+```
+
+To build the bundle from the manifest instead (`packaging/flatpak/io.github.pixtolero.WTLeaksTracker.yml`, GNOME 48 runtime, with `requests`, `beautifulsoup4`, and `reportlab` bundled from pinned PyPI sources in `python3-requirements.json`):
+
+```bash
+flatpak install --user --or-update org.gnome.Platform//48 org.gnome.Sdk//48
+flatpak-builder --user --install --force-clean build packaging/flatpak/io.github.pixtolero.WTLeaksTracker.yml
+```
+
+### From source (any distribution)
+
+The installer detects apt, dnf, and pacman and installs the system dependencies (Python 3, PyGObject, GTK 4, libadwaita, `requests`, `beautifulsoup4`, `reportlab`), then installs the application in the current user's profile (`~/.local/share/wt-leak-tracker/`):
 
 ```bash
 git clone https://github.com/pixtolero/wt-leeks.git
@@ -38,13 +102,9 @@ chmod +x install.sh
 ./install.sh
 ```
 
-The installer supports apt, dnf, and pacman-based distributions. It installs the application in the current user's profile; system package installation may request your administrator password.
-
 Launch **WT Leaks Tracker** from your desktop application menu.
 
-### System-wide install (Makefile)
-
-To install for all users into `/usr` (`/usr/bin/wt-leak-tracker`, `/usr/share/applications`, `/usr/share/icons/hicolor`):
+To install for all users into `/usr` instead (`/usr/bin/wt-leak-tracker`, `/usr/share/applications`, `/usr/share/icons/hicolor`):
 
 ```bash
 sudo make install
@@ -52,28 +112,10 @@ sudo make install
 
 `PREFIX` and `DESTDIR` are honored (`sudo make install PREFIX=/usr/local DESTDIR=...`). Remove it with `sudo make uninstall`.
 
-### Packages (deb, rpm, arch) and Nix
-
-Release builds for Debian, RPM, and Arch Linux are produced with [nfpm](https://nfpm.goreleaser.com/) from `packaging/nfpm.yaml` and published as assets on [GitHub Releases](https://github.com/pixtolero/wt-leeks/releases) for every `v*` tag. The same workflow builds and checks the Nix flake: on NixOS (or any system with Nix) install or run with:
-
-```bash
-nix run github:pixtolero/wt-leeks
-```
-
-To build packages by hand:
+To build packages by hand (requires [nfpm](https://nfpm.goreleaser.com/)):
 
 ```bash
 VERSION=$(git describe --tags --always) nfpm package -f packaging/nfpm.yaml -p deb -t dist/   # or -p rpm / -p arch
-```
-
-### Flatpak
-
-A Flatpak manifest (`packaging/flatpak/io.github.pixtolero.WTLeaksTracker.yml`) builds the application on the GNOME 48 runtime, with `requests`, `beautifulsoup4` and `reportlab` bundled from PyPI (pinned sources in `python3-requirements.json`). Every release also publishes a single-file bundle `wt-leak-tracker.flatpak` as a release asset. To build and install it locally:
-
-```bash
-flatpak install --user --or-update org.gnome.Platform//48 org.gnome.Sdk//48
-flatpak-builder --user --install --force-clean build packaging/flatpak/io.github.pixtolero.WTLeaksTracker.yml
-flatpak run io.github.pixtolero.WTLeaksTracker
 ```
 
 To run it manually:
