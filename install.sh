@@ -28,10 +28,10 @@ if ! "$PYTHON" -c 'import requests, bs4, reportlab, gi; gi.require_version("Gtk"
   fi
 fi
 
-"$PYTHON" -c 'import requests, bs4, gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")' || { echo "Dependencies are unavailable for $PYTHON." >&2; exit 1; }
+"$PYTHON" -c 'import requests, bs4, reportlab, gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")' || { echo "Dependencies are unavailable for $PYTHON." >&2; exit 1; }
 mkdir -p "$APP_DIR" "$APPLICATIONS_DIR" "$ICON_DIR"
 install -m 755 "$SCRIPT_DIR/wt_leak_tracker.py" "$APP_DIR/wt_leak_tracker.py"
-install -m 644 "$SCRIPT_DIR/icons/$APP_ID.svg" "$ICON_DIR/$APP_ID.svg"
+install -m 644 "$SCRIPT_DIR/icons/io.github.pixtolero.WTLeaksTracker.svg" "$ICON_DIR/$APP_ID.svg"
 cat > "$APPLICATIONS_DIR/$APP_ID.desktop" <<EOF
 [Desktop Entry]
 Version=1.0
