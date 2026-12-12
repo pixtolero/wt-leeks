@@ -942,19 +942,24 @@ def apply_feed(conn: sqlite3.Connection, feed: dict, url: str, ts: str | None = 
     ts = ts or now()
     cnt = dict(feed_new=0, feed_changed=0, feed_removed=0)
     leaks = [l for l in feed.get("leaks", []) if isinstance(l, dict) and str(l.get("name", "")).strip() and l.get("id")]
-    manual_ids = {feed_id(r["name"], r["category"], r["nation"])
-                  for r in conn.execute("SELECT name, category, nation FROM vehicles WHERE source='manual'")}
+    manual_ids = {feed_id(r["name"], r["category"], r["nation"]): r["id"]
+                  for r in conn.execute("SELECT id, name, category, nation FROM vehicles WHERE source='manual'")}
     prev = {r["uid"]: r for r in conn.execute("SELECT * FROM vehicles WHERE source='community'")}
     seen = set()
     with conn:
         for l in leaks:
             uid = "feed:" + str(l["id"])
-            if str(l["id"]) in manual_ids:        # maintainer's own manual entry: no duplicate
-                continue
-            seen.add(uid)
             name = str(l["name"]).strip()
             nation, cat = _norm_nation(l.get("nation")), _norm_cat(l.get("category"))
             status = "added_to_game" if l.get("status") == "added_to_game" else "leaked"
+            if str(l["id"]) in manual_ids:        # maintainer's own manual entry: no duplicate,
+                vid = manual_ids[str(l["id"])]    # but its status still follows the feed
+                if status == "added_to_game":
+                    row = conn.execute("SELECT status FROM vehicles WHERE id=?", (vid,)).fetchone()
+                    if row and row["status"] in ("unused", "leaked"):
+                        _set_status(conn, vid, "added_to_game", "feed_in_game", str(l.get("version", "")), ts)
+                        cnt["feed_changed"] += 1
+                continue
             imgs = [_join(url, str(i)) for i in (l.get("images") or []) if i]
             main_img = imgs[0] if imgs else ""
             row = prev.get(uid)
@@ -1257,7 +1262,7 @@ def apply_wt_api_sync(conn: sqlite3.Connection) -> dict:
 
     # Keep the API snapshot in the DB and match by identifier, country and vehicle class.
     eligible = [v for v in catalogue if str(v["identifier"]) not in existing]
-    leaks = conn.execute("SELECT * FROM vehicles WHERE status='unused'").fetchall()
+    leaks = conn.execute("SELECT * FROM vehicles WHERE status IN ('unused','leaked')").fetchall()
     matched, claimed = 0, set()
     for leak in leaks:
         candidates = []
@@ -1478,43 +1483,45 @@ class Store:
         tmp = DATA_DIR / "tmp" / "import"
         tmp.mkdir(parents=True, exist_ok=True)
         added = skipped = 0
-        for it in data.get("leaks", []):
-            name = str(it.get("name", "")).strip()
-            if not name:
-                continue
-            nation = nations.get(str(it.get("nation", "")).strip().lower(), UNKNOWN_NATION)
-            cat = cats.get(str(it.get("category", "")).strip().lower(), "Other")
-            note = " ".join(x for x in (str(it.get("note", "")).strip(), str(it.get("source_url", "")).strip()) if x)
-            if self.conn.execute(
-                "SELECT 1 FROM vehicles WHERE source='manual' AND name_norm=? AND category=? AND nation=?",
-                (norm_name(name), cat, nation),
-            ).fetchone():
-                skipped += 1
-                continue
-            files: list[Path] = []
-            for im in it.get("images", []):
-                try:
-                    if isinstance(im, dict):
-                        fn = Path(str(im.get("filename", "shot.png"))).name
-                        if Path(fn).suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
-                            fn += ".png"
-                        target = tmp / f"{uuid.uuid4().hex[:8]}_{fn}"
-                        target.write_bytes(base64.b64decode(im["data_b64"]))
-                        files.append(target)
-                    elif (path.parent / str(im)).is_file():
-                        files.append(path.parent / str(im))
-                except (KeyError, ValueError, OSError):
+        try:
+            for it in data.get("leaks", []):
+                name = str(it.get("name", "")).strip()
+                if not name:
                     continue
-            vid = self.add_manual(name, nation, cat, note, files, event="imported")
-            if it.get("status") == "added_to_game":
-                version = str(it.get("version", "")).strip()
-                with self.conn:
-                    if version:
-                        _set_status(self.conn, vid, "added_to_game", "marked_v", version, ver=version)
-                    else:
-                        _set_status(self.conn, vid, "added_to_game", "marked")
-            added += 1
-        shutil.rmtree(tmp, ignore_errors=True)
+                nation = nations.get(str(it.get("nation", "")).strip().lower(), UNKNOWN_NATION)
+                cat = cats.get(str(it.get("category", "")).strip().lower(), "Other")
+                note = " ".join(x for x in (str(it.get("note", "")).strip(), str(it.get("source_url", "")).strip()) if x)
+                if self.conn.execute(
+                    "SELECT 1 FROM vehicles WHERE source='manual' AND name_norm=? AND category=? AND nation=?",
+                    (norm_name(name), cat, nation),
+                ).fetchone():
+                    skipped += 1
+                    continue
+                files: list[Path] = []
+                for im in it.get("images", []):
+                    try:
+                        if isinstance(im, dict):
+                            fn = Path(str(im.get("filename", "shot.png"))).name
+                            if Path(fn).suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
+                                fn += ".png"
+                            target = tmp / f"{uuid.uuid4().hex[:8]}_{fn}"
+                            target.write_bytes(base64.b64decode(im["data_b64"]))
+                            files.append(target)
+                        elif (path.parent / str(im)).is_file():
+                            files.append(path.parent / str(im))
+                    except (KeyError, ValueError, OSError):
+                        continue
+                vid = self.add_manual(name, nation, cat, note, files, event="imported")
+                if it.get("status") == "added_to_game":
+                    version = str(it.get("version", "")).strip()
+                    with self.conn:
+                        if version:
+                            _set_status(self.conn, vid, "added_to_game", "marked_v", version, ver=version)
+                        else:
+                            _set_status(self.conn, vid, "added_to_game", "marked")
+                added += 1
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
         return added, skipped
 
     def remove_image(self, image_id: int) -> None:
@@ -2166,7 +2173,7 @@ class LeakWindow(Adw.ApplicationWindow):
         target = None
         nations = set()
         for v in self.store.vehicles():
-            row = LeakRow(v, bool(self.prev_seen) and v["status"] == "unused" and v["tracked_at"] > self.prev_seen)
+            row = LeakRow(v, bool(self.prev_seen) and v["status"] in ("unused", "leaked") and v["tracked_at"] > self.prev_seen)
             self.listbox.append(row)
             nations.add(v["nation"])
             if v["id"] == keep:
