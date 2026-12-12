@@ -49,6 +49,12 @@
         },
         {
             "type": "file",
+            "url": "https://files.pythonhosted.org/packages/38/6f/f5fbc992a329ee4e0f288c1fe0e2ad9485ed064cac731ed2fe47dcc38cbf/chardet-5.2.0-py3-none-any.whl",
+            "sha256": "e1cf59446890a00105fe7b7912492ea04b6e6f06d4b742b2c788469e34c82970",
+            "dest-filename": "chardet-5.2.0-py3-none-any.whl"
+        },
+        {
+            "type": "file",
             "url": "https://files.pythonhosted.org/packages/a5/26/0d95c04c868f6bdb0c447e3ee2de5564411845e36a858cfd63766bc7b563/pillow-11.0.0.tar.gz",
             "sha256": "72bacbaf24ac003fea9bff9837d1eedb6088758d41e100c1552930151f677739",
             "dest-filename": "pillow-11.0.0.tar.gz"
