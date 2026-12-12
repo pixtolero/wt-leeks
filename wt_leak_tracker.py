@@ -990,9 +990,17 @@ def apply_feed(conn: sqlite3.Connection, feed: dict, url: str, ts: str | None = 
                 _set_status(conn, row["id"], "leaked", "feed_restored", ts=ts)
                 cnt["feed_changed"] += 1
         if leaks or not any(r["status"] in ("unused", "leaked") for r in prev.values()):
-            for uid, row in prev.items():         # dropped from the feed -> archived
-                if uid not in seen and row["status"] in ("unused", "leaked"):
-                    _set_status(conn, row["id"], "removed_from_files", "feed_removed", ts=ts)
+            for uid, row in prev.items():         # dropped from the feed -> purged with its files
+                if uid not in seen and row["status"] in ("unused", "leaked", "removed_from_files"):
+                    vid = row["id"]
+                    with conn:
+                        conn.execute("DELETE FROM images WHERE vehicle_id=?", (vid,))
+                        conn.execute("DELETE FROM vehicles WHERE id=?", (vid,))
+                    shutil.rmtree(IMG_DIR / str(vid), ignore_errors=True)
+                    p = row["image_path"]
+                    if p and not conn.execute("SELECT 1 FROM vehicles WHERE image_path=?", (p,)).fetchone() \
+                            and not conn.execute("SELECT 1 FROM images WHERE path=?", (p,)).fetchone():
+                        Path(p).unlink(missing_ok=True)
                     cnt["feed_removed"] += 1
     # extra screenshots (the first image is the main one, handled by cache_images)
     by_uid = {r["uid"]: r["id"] for r in conn.execute("SELECT id, uid FROM vehicles WHERE source='community'")}
