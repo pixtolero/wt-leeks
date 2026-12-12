@@ -34,26 +34,6 @@
    "images": []
   },
   {
-   "id": "d7d0f9c9b3a1",
-   "name": "VT-4",
-   "nation": "Japan",
-   "category": "Ground",
-   "note": "Source: Olivia on Discord. The source screenshot associates VT-4 with the Japanese flag; nation follows the source attribution.",
-   "status": "unused",
-   "added": "2026-12-11",
-   "images": []
-  },
-  {
-   "id": "e9c2a8b7f461",
-   "name": "VN-1C",
-   "nation": "China",
-   "category": "Ground",
-   "note": "Source: Olivia on Discord.",
-   "status": "unused",
-   "added": "2026-12-11",
-   "images": []
-  },
-  {
    "id": "b61f22a00101",
    "name": "F-22A",
    "nation": "USA",
@@ -119,16 +99,6 @@
    "nation": "USSR",
    "category": "Ground",
    "note": "Source: SnailMines Discord. Community leak; not independently confirmed.",
-   "status": "unused",
-   "added": "2026-12-11",
-   "images": []
-  },
-  {
-   "id": "c8a100000001",
-   "name": "T-90A Trophy (captured)",
-   "nation": "USA",
-   "category": "Ground",
-   "note": "Source: old Discord leak. Described as a captured vehicle for the USA.",
    "status": "unused",
    "added": "2026-12-11",
    "images": []
