@@ -168,7 +168,7 @@ STR = {
         "t.report_exported": "Report exported: {n} leak(s) → {path}", "t.report_export_fail": "Report export failed: {err}",
         "ev.feed_added": "Added by the community feed",
         "ev.feed_in_game": "Marked as added to the game by the community feed",
-        "ev.feed_removed": "Removed from the community feed",
+        "ev.feed_removed": "Removed from the community feed", "ev.feed_restored": "Restored by the community feed",
         "ev.api_in_game": "Confirmed in game via WT Vehicles API: {identifier} (version {version})",
         "ev.api_match_pending": "Possible WT Vehicles API match awaiting confirmation: {identifier} (version {version})",
         "ev.api_match_rejected": "Rejected WT Vehicles API match: {identifier}",
@@ -246,7 +246,7 @@ STR = {
         "t.report_exported": "Bilan exporté : {n} leak(s) → {path}", "t.report_export_fail": "Échec de l'export du bilan : {err}",
         "ev.feed_added": "Ajouté par le flux communautaire",
         "ev.feed_in_game": "Marqué ajouté en jeu par le flux communautaire",
-        "ev.feed_removed": "Retiré du flux communautaire",
+        "ev.feed_removed": "Retiré du flux communautaire", "ev.feed_restored": "Restauré par le flux communautaire",
         "ev.api_in_game": "Correspondance confirmée via l’API WT Vehicles : {identifier} (version {version})",
         "ev.api_match_pending": "Correspondance possible via l’API WT Vehicles, en attente de confirmation : {identifier} (version {version})",
         "ev.api_match_rejected": "Correspondance API WT Vehicles rejetée : {identifier}",
@@ -954,12 +954,14 @@ def apply_feed(conn: sqlite3.Connection, feed: dict, url: str, ts: str | None = 
             status = "added_to_game" if l.get("status") == "added_to_game" else "leaked"
             if str(l["id"]) in manual_ids:        # maintainer's own manual entry: no duplicate,
                 vid = manual_ids[str(l["id"])]    # but its status still follows the feed
+                seen.add(uid)                     # a community row sharing this id must not be archived
                 if status == "added_to_game":
                     row = conn.execute("SELECT status FROM vehicles WHERE id=?", (vid,)).fetchone()
                     if row and row["status"] in ("unused", "leaked"):
                         _set_status(conn, vid, "added_to_game", "feed_in_game", str(l.get("version", "")), ts)
                         cnt["feed_changed"] += 1
                 continue
+            seen.add(uid)
             imgs = [_join(url, str(i)) for i in (l.get("images") or []) if i]
             main_img = imgs[0] if imgs else ""
             row = prev.get(uid)
@@ -983,6 +985,9 @@ def apply_feed(conn: sqlite3.Connection, feed: dict, url: str, ts: str | None = 
                 cnt["feed_changed"] += 1
             elif status == "leaked" and row["status"] == "unused":
                 _set_status(conn, row["id"], "leaked", "feed_leaked", ts=ts)
+                cnt["feed_changed"] += 1
+            elif status == "leaked" and row["status"] == "removed_from_files":
+                _set_status(conn, row["id"], "leaked", "feed_restored", ts=ts)
                 cnt["feed_changed"] += 1
         if leaks or not any(r["status"] in ("unused", "leaked") for r in prev.values()):
             for uid, row in prev.items():         # dropped from the feed -> archived
