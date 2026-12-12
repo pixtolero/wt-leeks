@@ -12,7 +12,7 @@ APPSDIR   = $(DESTDIR)$(PREFIX)/share/applications
 ICONDIR   = $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps
 DOCDIR    = $(DESTDIR)$(PREFIX)/share/doc/$(BIN_NAME)
 
-.PHONY: install uninstall check clean
+.PHONY: install uninstall check test clean
 
 install: check
 	install -Dm755 $(APP) $(BINDIR)/$(BIN_NAME)
@@ -30,5 +30,8 @@ uninstall:
 check:
 	python3 -m py_compile $(APP)
 
+test:
+	python3 -m unittest discover -s tests -v
+
 clean:
-	rm -rf __pycache__
+	rm -rf __pycache__ tests/__pycache__

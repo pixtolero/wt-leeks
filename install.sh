@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APP_ID="io.github.pixto.WTLeakTracker"
+APP_ID="io.github.pixtolero.WTLeaksTracker"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 APP_DIR="$DATA_HOME/wt-leak-tracker/app"
@@ -45,5 +45,7 @@ Categories=Game;Utility;
 StartupNotify=true
 EOF
 chmod 644 "$APPLICATIONS_DIR/$APP_ID.desktop"
+# remove the launcher and icon installed under the previous application id
+rm -f "$APPLICATIONS_DIR/io.github.pixto.WTLeakTracker.desktop" "$ICON_DIR/io.github.pixto.WTLeakTracker.svg"
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPLICATIONS_DIR" >/dev/null 2>&1 || true
 echo "Installation complete. Launch WT Leaks Tracker from your applications menu."
