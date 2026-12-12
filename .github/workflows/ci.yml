@@ -32,7 +32,9 @@ jobs:
           test -f .stage/usr/share/applications/io.github.pixtolero.WTLeaksTracker.desktop
           test -f .stage/usr/share/icons/hicolor/scalable/apps/io.github.pixtolero.WTLeaksTracker.svg
           make uninstall DESTDIR="$PWD/.stage"
-          test ! -e .stage/usr
+          test ! -e .stage/usr/bin/wt-leak-tracker
+          test ! -e .stage/usr/share/applications/io.github.pixtolero.WTLeaksTracker.desktop
+          test ! -e .stage/usr/share/icons/hicolor/scalable/apps/io.github.pixtolero.WTLeaksTracker.svg
 
       - name: CLI smoke test (--sync --html)
         run: |

@@ -32,7 +32,7 @@
               requests
               beautifulsoup4
               reportlab
-              pygobject
+              pygobject3
             ]))
           ];
 
