@@ -1,0 +1,56 @@
+# Multi-format packaging (deb, rpm, arch) — built with nfpm.
+# Usage: VERSION=x.y.z nfpm package -f packaging/nfpm.yaml -p deb -t dist/
+name: wt-leak-tracker
+arch: all
+platform: linux
+version: ${VERSION}
+section: utils
+priority: optional
+maintainer: pixtolero <https://github.com/pixtolero>
+description: |
+  Track War Thunder vehicles found in game files and community leak
+  reports (GTK 4 / libadwaita desktop application).
+homepage: https://github.com/pixtolero/wt-leeks
+license: MIT
+contents:
+  - src: ./wt_leak_tracker.py
+    dst: /usr/bin/wt-leak-tracker
+    file_info:
+      mode: 0755
+  - src: ./io.github.pixtolero.WTLeaksTracker.desktop
+    dst: /usr/share/applications/io.github.pixtolero.WTLeaksTracker.desktop
+  - src: ./icons/io.github.pixtolero.WTLeaksTracker.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/io.github.pixtolero.WTLeaksTracker.svg
+  - src: ./LICENSE
+    dst: /usr/share/doc/wt-leak-tracker/LICENSE
+  - src: ./README.md
+    dst: /usr/share/doc/wt-leak-tracker/README.md
+overrides:
+  deb:
+    depends:
+      - python3
+      - python3-gi
+      - python3-requests
+      - python3-bs4
+      - python3-reportlab
+      - gir1.2-gtk-4.0
+      - gir1.2-adw-1
+      - gir1.2-gdkpixbuf-2.0
+  rpm:
+    depends:
+      - python3
+      - python3-gobject
+      - python3-requests
+      - python3-beautifulsoup4
+      - python3-reportlab
+      - gtk4
+      - libadwaita
+  arch:
+    depends:
+      - python
+      - gtk4
+      - libadwaita
+      - python-gobject
+      - python-requests
+      - python-beautifulsoup4
+      - python-reportlab
