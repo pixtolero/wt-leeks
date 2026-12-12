@@ -16,6 +16,8 @@
 
           src = self;
 
+          dontBuild = true;
+
           nativeBuildInputs = with pkgs; [
             gobject-introspection
             wrapGAppsHook4
