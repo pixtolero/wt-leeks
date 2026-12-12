@@ -14,6 +14,14 @@ A GTK 4 / libadwaita desktop application for tracking War Thunder vehicles found
 - Cross-check newly added vehicle identifiers against the [WT Vehicles API](https://wtvehiclesapi.duckdns.org/docs/) and record the patch version when available.
 - Localized interface: English, French, Spanish, German, Russian, and Italian.
 
+## Screenshots
+
+| Main window | Vehicle detail |
+| --- | --- |
+| ![Main window with search and status filters](screenshots/main-window.png) | ![Vehicle detail with in-game render](screenshots/vehicle-detail.png) |
+
+![Tracking information and activity history](screenshots/history.png)
+
 ## Requirements
 
 Linux, Python 3.10+, GTK 4, libadwaita, and PyGObject.
