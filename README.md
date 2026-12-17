@@ -138,6 +138,20 @@ python3 wt_leak_tracker.py --export md --out report.md
 
 Supported language codes: `en`, `fr`, `es`, `de`, `ru`, and `it`. The language can also be changed in Settings and is applied immediately.
 
+## Background sync (systemd)
+
+To keep the tracker fresh without opening the app, install the provided user units (`packaging/systemd/`), which run `wt-leak-tracker --sync` every day:
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp packaging/systemd/wt-leak-sync.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now wt-leak-sync.timer
+systemctl --user list-timers wt-leak-sync.timer    # check the next run
+```
+
+`Persistent=true` catches up after the machine was off. Desktop notifications from the GUI only fire while the app runs; the timer just keeps the database current.
+
 ## User data
 
 The SQLite database, screenshots, and preferences are stored in:

@@ -1,0 +1,6 @@
+[Unit]
+Description=Synchronize WT Leaks Tracker data
+
+[Service]
+Type=oneshot
+ExecStart=wt-leak-tracker --sync
