@@ -18,6 +18,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check the tag matches __version__
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          APP_VERSION="$(python3 -c 'import wt_leaks_tracker; print(wt_leaks_tracker.__version__)')"
+          if [[ "$TAG_VERSION" != "$APP_VERSION" ]]; then
+            echo "::error::Tag v$TAG_VERSION does not match wt_leaks_tracker.__version__ ($APP_VERSION)."
+            echo "::error::Bump __version__ in wt_leaks_tracker/config.py, merge, then tag the merge commit."
+            exit 1
+          fi
+
       - name: Set version from tag
         id: version
         run: |
