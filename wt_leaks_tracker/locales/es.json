@@ -35,6 +35,8 @@
   "f.note": "Nota (fuente, enlace, fecha…)",
   "import.title": "Importar leaks",
   "no_results": "No hay leaks para mostrar",
+  "notif.status.body": "{n} leak(s) marcado(s) como en el juego",
+  "notif.status.title": "Actualizaciones de estado",
   "notif.title": "Nuevos leaks",
   "search.ph": "Buscar vehículos…",
   "set.data": "Carpeta de datos",
