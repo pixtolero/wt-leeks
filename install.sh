@@ -8,8 +8,8 @@ APPLICATIONS_DIR="$DATA_HOME/applications"
 ICON_DIR="$DATA_HOME/icons/hicolor/scalable/apps"
 PYTHON="${PYTHON:-python3}"
 
-if [[ ! -f "$SCRIPT_DIR/wt_leak_tracker.py" ]]; then
-  echo "Error: run install.sh from the directory containing wt_leak_tracker.py." >&2
+if [[ ! -f "$SCRIPT_DIR/wt_leak_tracker.py" || ! -d "$SCRIPT_DIR/wt_leaks_tracker" ]]; then
+  echo "Error: run install.sh from the directory containing wt_leak_tracker.py and wt_leaks_tracker/." >&2
   exit 1
 fi
 
@@ -30,6 +30,9 @@ fi
 
 "$PYTHON" -c 'import requests, bs4, reportlab, gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")' || { echo "Dependencies are unavailable for $PYTHON." >&2; exit 1; }
 mkdir -p "$APP_DIR" "$APPLICATIONS_DIR" "$ICON_DIR"
+rm -rf "$APP_DIR/wt_leaks_tracker"
+cp -R "$SCRIPT_DIR/wt_leaks_tracker" "$APP_DIR/wt_leaks_tracker"
+find "$APP_DIR/wt_leaks_tracker" -type d -name __pycache__ -prune -exec rm -rf {} +
 install -m 755 "$SCRIPT_DIR/wt_leak_tracker.py" "$APP_DIR/wt_leak_tracker.py"
 install -m 644 "$SCRIPT_DIR/icons/io.github.pixtolero.WTLeaksTracker.svg" "$ICON_DIR/$APP_ID.svg"
 cat > "$APPLICATIONS_DIR/$APP_ID.desktop" <<EOF

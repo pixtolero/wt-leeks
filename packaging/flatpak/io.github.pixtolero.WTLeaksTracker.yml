@@ -22,6 +22,9 @@ modules:
     buildsystem: simple
     build-commands:
       - install -Dm755 wt_leak_tracker.py /app/bin/wt-leak-tracker
+      - mkdir -p /app/share/wt-leaks-tracker
+      - cp -R wt_leaks_tracker /app/share/wt-leaks-tracker/wt_leaks_tracker
+      - find /app/share/wt-leaks-tracker -type d -name __pycache__ -prune -exec rm -rf {} +
       - install -Dm644 io.github.pixtolero.WTLeaksTracker.desktop /app/share/applications/io.github.pixtolero.WTLeaksTracker.desktop
       - install -Dm644 icons/io.github.pixtolero.WTLeaksTracker.svg /app/share/icons/hicolor/scalable/apps/io.github.pixtolero.WTLeaksTracker.svg
       - install -Dm644 packaging/flatpak/io.github.pixtolero.WTLeaksTracker.metainfo.xml /app/share/metainfo/io.github.pixtolero.WTLeaksTracker.metainfo.xml

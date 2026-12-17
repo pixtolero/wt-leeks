@@ -166,6 +166,22 @@ rm -rf ~/.local/share/wt-leak-tracker/app
 
 User data is intentionally preserved. To remove it as well, delete `~/.local/share/wt-leak-tracker/`.
 
+## Development
+
+The implementation lives in the `wt_leaks_tracker/` package; `wt_leak_tracker.py` at the repository root is a thin launcher that keeps `python3 wt_leak_tracker.py …` and `import wt_leak_tracker` working. Interface translations are JSON files under `wt_leaks_tracker/locales/` — editing one requires no Python knowledge.
+
+Common checks (run from the repository root):
+
+```bash
+make check        # byte-compile every module
+make lint         # ruff (config in pyproject.toml)
+make typecheck    # mypy
+make test         # unit tests (unittest discover)
+make coverage     # pytest + coverage report (needs pytest-cov)
+```
+
+Dev tools are `pip install -e .[dev]` (or `pip install ruff mypy pytest pytest-cov`) — CI installs them in a venv. The HTTP layer (`wt_leaks_tracker/http.py`) shares one session with retry/backoff for every remote call, and caches the gszabi99 page and community feed with `ETag`/`If-None-Match` under `~/.local/share/wt-leak-tracker/cache/`. The application version is defined once in `wt_leaks_tracker/config.py` and reused by the User-Agent, the Settings window, and `pyproject.toml`.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
