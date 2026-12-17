@@ -173,9 +173,12 @@ STR = {
         "ev.api_in_game": "Confirmed in game via WT Vehicles API: {identifier} (version {version})",
         "ev.api_match_pending": "Possible WT Vehicles API match awaiting confirmation: {identifier} (version {version})",
         "ev.api_match_rejected": "Rejected WT Vehicles API match: {identifier}",
+        "ev.api_review_undone": "WT Vehicles API match decision undone: {identifier} (status restored to {restored_status})",
         "api.review_title": "Possible WT Vehicles API match", "api.review_desc": "The API found a possible match. Confirm it before changing this leak status.",
         "api.confirm": "Confirm match", "api.reject": "Reject match", "api.version": "Detected patch version: {version}",
         "api.queue": "API reviews", "api.pending_badge": "Review", "api.country": "API nation", "api.type": "API vehicle type",
+        "api.confirmed": "Match confirmed", "api.rejected": "Match rejected",
+        "api.undo": "Undo decision", "api.undo_desc": "Reopen this API match for review and restore the previous vehicle status if it was confirmed.",
         "d.identity": "Record identity", "d.source": "Source", "d.origin": "Leak type", "d.record_id": "Internal ID",
         "d.source_id": "Source identifier", "d.updated": "Last status change", "d.source_open": "Open source image",
         "d.timeline_empty": "No history recorded yet", "d.gallery_empty": "No screenshots attached",
@@ -253,9 +256,12 @@ STR = {
         "ev.api_in_game": "Correspondance confirmée via l’API WT Vehicles : {identifier} (version {version})",
         "ev.api_match_pending": "Correspondance possible via l’API WT Vehicles, en attente de confirmation : {identifier} (version {version})",
         "ev.api_match_rejected": "Correspondance API WT Vehicles rejetée : {identifier}",
+        "ev.api_review_undone": "Décision de correspondance API WT Vehicles annulée : {identifier} (statut restauré : {restored_status})",
         "api.review_title": "Correspondance API WT Vehicles possible", "api.review_desc": "L’API a trouvé une correspondance possible. Confirmez-la avant de changer le statut du leak.",
         "api.confirm": "Confirmer", "api.reject": "Rejeter", "api.version": "Version du patch détectée : {version}",
         "api.queue": "Vérifications API", "api.pending_badge": "À vérifier", "api.country": "Nation API", "api.type": "Type API",
+        "api.confirmed": "Correspondance confirmée", "api.rejected": "Correspondance rejetée",
+        "api.undo": "Annuler la décision", "api.undo_desc": "Rouvrir cette correspondance pour vérification et restaurer le statut précédent si elle avait été confirmée.",
         "d.identity": "Identification de la fiche", "d.source": "Source", "d.origin": "Type de leak", "d.record_id": "ID interne",
         "d.source_id": "Identifiant source", "d.updated": "Dernier changement de statut", "d.source_open": "Ouvrir l’image source",
         "d.timeline_empty": "Aucun historique enregistré", "d.gallery_empty": "Aucune capture associée",
@@ -741,6 +747,8 @@ CREATE TABLE IF NOT EXISTS api_match_reviews (
     version TEXT NOT NULL DEFAULT '',
     detected_at TEXT NOT NULL,
     decision TEXT NOT NULL DEFAULT 'pending',
+    previous_status TEXT NOT NULL DEFAULT '',
+    previous_release_version TEXT NOT NULL DEFAULT '',
     UNIQUE(vehicle_id, identifier)
 );
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -817,6 +825,11 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(SCHEMA)
+    review_cols = {r[1] for r in conn.execute("PRAGMA table_info(api_match_reviews)")}
+    if "previous_status" not in review_cols:
+        conn.execute("ALTER TABLE api_match_reviews ADD COLUMN previous_status TEXT NOT NULL DEFAULT ''")
+    if "previous_release_version" not in review_cols:
+        conn.execute("ALTER TABLE api_match_reviews ADD COLUMN previous_release_version TEXT NOT NULL DEFAULT ''")
     if "image_path" not in {r[1] for r in conn.execute("PRAGMA table_info(vehicles)")}:
         conn.execute("ALTER TABLE vehicles ADD COLUMN image_path TEXT NOT NULL DEFAULT ''")
     if legacy:
@@ -1481,29 +1494,82 @@ class Store:
         row = self.conn.execute(
             """SELECT r.*, a.country, a.vehicle_type FROM api_match_reviews r
                LEFT JOIN wt_api_vehicles a ON a.identifier=r.identifier
-               WHERE r.vehicle_id=? AND r.decision='pending' ORDER BY r.detected_at DESC LIMIT 1""", (vid,)
+               WHERE r.vehicle_id=? ORDER BY r.detected_at DESC, r.id DESC LIMIT 1""", (vid,)
         ).fetchone()
         return dict(row) if row else None
 
     def decide_api_review(self, vid: int, accept: bool) -> None:
         with self.conn:
             row = self.conn.execute(
-                "SELECT * FROM api_match_reviews WHERE vehicle_id=? AND decision='pending' ORDER BY detected_at DESC LIMIT 1",
+                "SELECT * FROM api_match_reviews WHERE vehicle_id=? AND decision='pending' ORDER BY detected_at DESC, id DESC LIMIT 1",
                 (vid,),
             ).fetchone()
             if not row:
                 return
             if accept:
+                vehicle = self.vehicle(vid)
+                self.conn.execute(
+                    "UPDATE api_match_reviews SET previous_status=?, previous_release_version=? WHERE id=?",
+                    (vehicle["status"], vehicle["release_version"], row["id"]),
+                )
                 _set_status(self.conn, vid, "added_to_game", "api_in_game", row["version"],
                             identifier=row["identifier"])
-                vehicle = self.vehicle(vid)
-                if vehicle["uid"]:            # manual entries have none and are never re-imported
+                if vehicle["uid"]:
                     _remember_confirmed(self.conn, vehicle["source"], vehicle["uid"])
                 decision = "confirmed"
             else:
                 log_event(self.conn, vid, "api_match_rejected", identifier=row["identifier"])
                 decision = "rejected"
             self.conn.execute("UPDATE api_match_reviews SET decision=? WHERE id=?", (decision, row["id"]))
+
+    def undo_api_review(self, vid: int) -> bool:
+        with self.conn:
+            row = self.conn.execute(
+                """SELECT * FROM api_match_reviews WHERE vehicle_id=? AND decision IN ('confirmed','rejected')
+                   ORDER BY detected_at DESC, id DESC LIMIT 1""", (vid,)
+            ).fetchone()
+            if not row:
+                return False
+            vehicle = self.vehicle(vid)
+            if row["decision"] == "confirmed":
+                previous_status = row["previous_status"]
+                has_snapshot = bool(previous_status)
+                previous_version = row["previous_release_version"]
+                if not has_snapshot:
+                    for event in self.conn.execute(
+                        "SELECT text FROM events WHERE vehicle_id=? ORDER BY id DESC", (vid,)
+                    ):
+                        try:
+                            data = json.loads(event["text"])
+                        except (TypeError, ValueError):
+                            continue
+                        args = data.get("a", {})
+                        if data.get("k") == "api_in_game" and args.get("identifier") == row["identifier"]:
+                            previous_status = args.get("previous_status") or "unused"
+                            break
+                previous_status = previous_status or "unused"
+                if has_snapshot:
+                    self.conn.execute(
+                        "UPDATE vehicles SET status=?, status_changed_at=?, release_version=? WHERE id=?",
+                        (previous_status, now(), previous_version, vid),
+                    )
+                else:
+                    self.conn.execute(
+                        "UPDATE vehicles SET status=?, status_changed_at=? WHERE id=?",
+                        (previous_status, now(), vid),
+                    )
+                log_event(self.conn, vid, "api_review_undone", identifier=row["identifier"],
+                          restored_status=previous_status)
+                if vehicle["uid"]:
+                    self.conn.execute("DELETE FROM meta WHERE key=?", (_confirmed_key(vehicle["source"], vehicle["uid"]),))
+            else:
+                log_event(self.conn, vid, "api_review_undone", identifier=row["identifier"],
+                          restored_status=vehicle["status"])
+            self.conn.execute(
+                "UPDATE api_match_reviews SET decision='pending', previous_status='', previous_release_version='' WHERE id=?",
+                (row["id"],),
+            )
+            return True
 
     def add_images(self, vid: int, paths: list[Path]) -> None:
         if not paths:
