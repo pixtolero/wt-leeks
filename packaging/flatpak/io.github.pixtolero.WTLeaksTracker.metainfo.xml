@@ -15,6 +15,21 @@
   <developer_name>pixtolero</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.6" date="2026-12-17">
+      <description><p>Internal refactor into a package, JSON translation files, HTTP retry and ETag caching, ruff/mypy in CI, expanded test suite.</p></description>
+    </release>
+    <release version="0.1.5" date="2026-12-17">
+      <description><p>Undo API match decisions.</p></description>
+    </release>
+    <release version="0.1.4" date="2026-12-12">
+      <description><p>Purge community entries dropped from the feed.</p></description>
+    </release>
+    <release version="0.1.3" date="2026-12-12">
+      <description><p>Fix community leaks archived on every sync; restore them from the feed.</p></description>
+    </release>
+    <release version="0.1.2" date="2026-12-12">
+      <description><p>Flatpak packaging; show community leaks by default with an Active status filter.</p></description>
+    </release>
     <release version="0.1.1" date="2026-12-12">
       <description><p>First packaged release.</p></description>
     </release>
