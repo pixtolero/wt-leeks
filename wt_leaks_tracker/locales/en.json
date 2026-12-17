@@ -106,6 +106,8 @@
   "import.title": "Import leaks",
   "no_results": "No leaks to show",
   "notif.body": "{n} new leak(s) added",
+  "notif.status.body": "{n} leak(s) marked as in game",
+  "notif.status.title": "Status updates",
   "notif.title": "New leaks",
   "search.ph": "Search vehicles…",
   "set.archive": "Remove in-game entries after",

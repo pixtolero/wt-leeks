@@ -938,6 +938,11 @@ class LeakWindow(Adw.ApplicationWindow):
             note = Gio.Notification.new(tr("notif.title"))
             note.set_body(tr("notif.body", n=fresh))
             self.app.send_notification("new-leaks", note)
+        in_game = counts.get("in_game", 0) + counts.get("feed_changed", 0)
+        if in_game and self.prev_seen:        # leaks newly marked as in game by syncs
+            note = Gio.Notification.new(tr("notif.status.title"))
+            note.set_body(tr("notif.status.body", n=in_game))
+            self.app.send_notification("status-updates", note)
         return False
 
     def _sync_done(self, err):

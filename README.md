@@ -130,7 +130,11 @@ python3 ~/.local/share/wt-leak-tracker/app/wt_leak_tracker.py
 python3 wt_leak_tracker.py --sync
 python3 wt_leak_tracker.py --lang en
 python3 wt_leak_tracker.py --feed-url "https://raw.githubusercontent.com/pixtolero/wt-leeks/main/leaks_feed.json"
+python3 wt_leak_tracker.py --list --json
+python3 wt_leak_tracker.py --export md --out report.md
 ```
+
+`--list` prints every tracked leak (add `--json` for machine-readable output, handy for scripts and bots). `--export md|pdf` writes the same dated leak report as the Settings window, `--out FILE` choosing the destination (default: `wt-leaks-report-<date>.<ext>`).
 
 Supported language codes: `en`, `fr`, `es`, `de`, `ru`, and `it`. The language can also be changed in Settings and is applied immediately.
 
