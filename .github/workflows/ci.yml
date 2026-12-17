@@ -20,7 +20,7 @@ jobs:
 
       - name: Install dev tools
         run: |
-          python3 -m venv .venv
+          python3 -m venv --system-site-packages .venv
           .venv/bin/pip install --quiet pytest pytest-cov ruff mypy
 
       - name: make check
