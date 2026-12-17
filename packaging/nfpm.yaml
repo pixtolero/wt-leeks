@@ -17,6 +17,8 @@ contents:
     dst: /usr/bin/wt-leak-tracker
     file_info:
       mode: 0755
+  - src: ./wt_leaks_tracker/
+    dst: /usr/share/wt-leaks-tracker/wt_leaks_tracker/
   - src: ./io.github.pixtolero.WTLeaksTracker.desktop
     dst: /usr/share/applications/io.github.pixtolero.WTLeaksTracker.desktop
   - src: ./icons/io.github.pixtolero.WTLeaksTracker.svg

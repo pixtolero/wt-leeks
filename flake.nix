@@ -40,6 +40,9 @@
 
           installPhase = ''
             runHook preInstall
+            mkdir -p $out/share/wt-leaks-tracker
+            cp -R wt_leaks_tracker $out/share/wt-leaks-tracker/wt_leaks_tracker
+            find $out/share/wt-leaks-tracker -type d -name __pycache__ -prune -exec rm -rf {} +
             install -Dm755 wt_leak_tracker.py $out/bin/wt-leak-tracker
             install -Dm644 io.github.pixtolero.WTLeaksTracker.desktop \
               $out/share/applications/io.github.pixtolero.WTLeaksTracker.desktop
