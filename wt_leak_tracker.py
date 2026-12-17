@@ -175,6 +175,7 @@ STR = {
         "ev.api_match_rejected": "Rejected WT Vehicles API match: {identifier}",
         "api.review_title": "Possible WT Vehicles API match", "api.review_desc": "The API found a possible match. Confirm it before changing this leak status.",
         "api.confirm": "Confirm match", "api.reject": "Reject match", "api.version": "Detected patch version: {version}",
+        "api.queue": "API reviews", "api.pending_badge": "Review", "api.country": "API nation", "api.type": "API vehicle type",
         "d.identity": "Record identity", "d.source": "Source", "d.origin": "Leak type", "d.record_id": "Internal ID",
         "d.source_id": "Source identifier", "d.updated": "Last status change", "d.source_open": "Open source image",
         "d.timeline_empty": "No history recorded yet", "d.gallery_empty": "No screenshots attached",
@@ -254,6 +255,7 @@ STR = {
         "ev.api_match_rejected": "Correspondance API WT Vehicles rejetée : {identifier}",
         "api.review_title": "Correspondance API WT Vehicles possible", "api.review_desc": "L’API a trouvé une correspondance possible. Confirmez-la avant de changer le statut du leak.",
         "api.confirm": "Confirmer", "api.reject": "Rejeter", "api.version": "Version du patch détectée : {version}",
+        "api.queue": "Vérifications API", "api.pending_badge": "À vérifier", "api.country": "Nation API", "api.type": "Type API",
         "d.identity": "Identification de la fiche", "d.source": "Source", "d.origin": "Type de leak", "d.record_id": "ID interne",
         "d.source_id": "Identifiant source", "d.updated": "Dernier changement de statut", "d.source_open": "Ouvrir l’image source",
         "d.timeline_empty": "Aucun historique enregistré", "d.gallery_empty": "Aucune capture associée",
@@ -1477,8 +1479,9 @@ class Store:
 
     def api_review(self, vid: int):
         row = self.conn.execute(
-            "SELECT * FROM api_match_reviews WHERE vehicle_id=? AND decision='pending' ORDER BY detected_at DESC LIMIT 1",
-            (vid,),
+            """SELECT r.*, a.country, a.vehicle_type FROM api_match_reviews r
+               LEFT JOIN wt_api_vehicles a ON a.identifier=r.identifier
+               WHERE r.vehicle_id=? AND r.decision='pending' ORDER BY r.detected_at DESC LIMIT 1""", (vid,)
         ).fetchone()
         return dict(row) if row else None
 
@@ -1756,7 +1759,7 @@ def _escape_closes(win):
 
 
 class LeakRow(Gtk.ListBoxRow):
-    def __init__(self, v: dict, is_new: bool = False):
+    def __init__(self, v: dict, is_new: bool = False, has_api_review: bool = False):
         super().__init__()
         self.v = v
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
@@ -1768,6 +1771,8 @@ class LeakRow(Gtk.ListBoxRow):
         box.append(left)
         if is_new:
             box.append(_badge(tr("badge.new"), "badge-new"))
+        if has_api_review:
+            box.append(_badge(tr("api.pending_badge"), "badge-leaked"))
         box.append(_badge(status_label(v["status"]), STATUS_CLASS[v["status"]]))
         self.set_child(box)
 
@@ -2050,11 +2055,12 @@ class LeakWindow(Adw.ApplicationWindow):
         self.store.set_setting("last_seen", now())
         self.vals_group = [None, "unused_assets", "community"]
         self.vals_cat = [None] + CATEGORIES
-        self.vals_status = ["active", None] + list(STATUS_CLASS)
+        self.vals_status = ["active", "api_review", None] + list(STATUS_CLASS)
         self.vals_nation = [None]
         self._updating_filters = False
         self._fetching: set[int] = set()
         self._failed: set[int] = set()
+        self.pending_review_ids: set[int] = set()
         self.set_title(tr("app.title"))
         self.set_default_size(1240, 800)
         self._load_css()
@@ -2089,7 +2095,7 @@ class LeakWindow(Adw.ApplicationWindow):
         self.dd_cat = self._dropdown(
             fb, [tr("all.cats")] + [category_display(c) for c in CATEGORIES], "f_cat", "vals_cat")
         self.dd_status = self._dropdown(
-            fb, [tr("status.active"), tr("all.status")] + [status_label(s) for s in STATUS_CLASS], "f_status", "vals_status")
+            fb, [tr("status.active"), tr("api.queue"), tr("all.status")] + [status_label(s) for s in STATUS_CLASS], "f_status", "vals_status")
         self._updating_filters = True
         self.dd_status.set_selected(0)    # "Active": unused + leaked
         self.dd_status.add_css_class("filter-active")
@@ -2179,6 +2185,9 @@ class LeakWindow(Adw.ApplicationWindow):
         if self.f_status == "active":
             if v["status"] not in ("unused", "leaked"):
                 return False
+        elif self.f_status == "api_review":
+            if v["id"] not in self.pending_review_ids:
+                return False
         elif self.f_status is not None and v["status"] != self.f_status:
             return False
         if self.f_nation is not None and v["nation"] != self.f_nation:
@@ -2210,7 +2219,10 @@ class LeakWindow(Adw.ApplicationWindow):
             if isinstance(child, LeakRow) and self._filter(child):
                 n += 1
             child = child.get_next_sibling()
-        self.count_lbl.set_label(tr("count", n=n))
+        label = tr("count", n=n)
+        if self.pending_review_ids:
+            label += " · " + tr("api.queue") + ": " + str(len(self.pending_review_ids))
+        self.count_lbl.set_label(label)
 
     # -- data --
     def reload(self, select_id: int | None = None):
@@ -2222,8 +2234,11 @@ class LeakWindow(Adw.ApplicationWindow):
             child = nxt
         target = None
         nations = set()
+        self.pending_review_ids = {r["vehicle_id"] for r in self.store.conn.execute(
+            "SELECT vehicle_id FROM api_match_reviews WHERE decision='pending'")}
         for v in self.store.vehicles():
-            row = LeakRow(v, bool(self.prev_seen) and v["status"] in ("unused", "leaked") and v["tracked_at"] > self.prev_seen)
+            row = LeakRow(v, bool(self.prev_seen) and v["status"] in ("unused", "leaked") and v["tracked_at"] > self.prev_seen,
+                          has_api_review=v["id"] in self.pending_review_ids)
             self.listbox.append(row)
             nations.add(v["nation"])
             if v["id"] == keep:
@@ -2347,6 +2362,10 @@ class LeakWindow(Adw.ApplicationWindow):
             review_box = section(tr("api.review_title"))
             review_box.append(_label(tr("api.review_desc"), wrap=True, css="dim-label"))
             review_box.append(_label(api_review["identifier"], wrap=True))
+            country = WT_API_COUNTRIES.get(str(api_review.get("country") or "").lower(), api_review.get("country") or "—")
+            vehicle_type = api_review.get("vehicle_type") or "—"
+            review_box.append(_label(tr("api.country") + ": " + country, css="caption"))
+            review_box.append(_label(tr("api.type") + ": " + vehicle_type, css="caption"))
             if api_review["version"]:
                 review_box.append(_label(tr("api.version", version=api_review["version"]), css="caption"))
             review_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
