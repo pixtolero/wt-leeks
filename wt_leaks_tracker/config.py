@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-__version__ = "0.1.6"
+__version__ = "0.1.8"
 
 APP_ID = "io.github.pixtolero.WTLeaksTracker"
 SITE_URL = "https://gszabi99.github.io/"

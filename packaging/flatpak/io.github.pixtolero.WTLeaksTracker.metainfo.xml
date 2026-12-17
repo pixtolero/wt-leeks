@@ -15,6 +15,12 @@
   <developer_name>pixtolero</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.8" date="2026-12-17">
+      <description><p>Systemd user timer for background syncs; release workflow now fails when the tag does not match the app version.</p></description>
+    </release>
+    <release version="0.1.7" date="2026-12-17">
+      <description><p>Desktop notifications when syncs mark leaks as in game; --list/--json and --export md|pdf command-line options.</p></description>
+    </release>
     <release version="0.1.6" date="2026-12-17">
       <description><p>Internal refactor into a package, JSON translation files, HTTP retry and ETag caching, ruff/mypy in CI, expanded test suite.</p></description>
     </release>

@@ -22,7 +22,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           TAG_VERSION="${GITHUB_REF_NAME#v}"
-          APP_VERSION="$(python3 -c 'import wt_leaks_tracker; print(wt_leaks_tracker.__version__)')"
+          APP_VERSION="$(python3 -c "import re; print(re.search(r'__version__ = \"([^\"]+)\"', open('wt_leaks_tracker/config.py').read()).group(1))")"
           if [[ "$TAG_VERSION" != "$APP_VERSION" ]]; then
             echo "::error::Tag v$TAG_VERSION does not match wt_leaks_tracker.__version__ ($APP_VERSION)."
             echo "::error::Bump __version__ in wt_leaks_tracker/config.py, merge, then tag the merge commit."
@@ -49,6 +49,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check the tag matches __version__
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          APP_VERSION="$(python3 -c "import re; print(re.search(r'__version__ = \"([^\"]+)\"', open('wt_leaks_tracker/config.py').read()).group(1))")"
+          if [[ "$TAG_VERSION" != "$APP_VERSION" ]]; then
+            echo "::error::Tag v$TAG_VERSION does not match wt_leaks_tracker.__version__ ($APP_VERSION)."
+            echo "::error::Bump __version__ in wt_leaks_tracker/config.py, merge, then tag the merge commit."
+            exit 1
+          fi
+
       - uses: cachix/install-nix-action@v29
 
       - name: Build
@@ -65,6 +76,17 @@ jobs:
       options: --privileged
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check the tag matches __version__
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          APP_VERSION="$(python3 -c "import re; print(re.search(r'__version__ = \"([^\"]+)\"', open('wt_leaks_tracker/config.py').read()).group(1))")"
+          if [[ "$TAG_VERSION" != "$APP_VERSION" ]]; then
+            echo "::error::Tag v$TAG_VERSION does not match wt_leaks_tracker.__version__ ($APP_VERSION)."
+            echo "::error::Bump __version__ in wt_leaks_tracker/config.py, merge, then tag the merge commit."
+            exit 1
+          fi
 
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
