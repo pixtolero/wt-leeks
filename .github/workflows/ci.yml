@@ -81,7 +81,7 @@ jobs:
             rpm)
               (cd "$STAGE" && rpm2cpio "$OLDPWD"/dist/*.rpm | cpio -idm --quiet) ;;
             archlinux)
-              tar -xzf dist/*.pkg.tar.zst -C "$STAGE" ;;
+              zstd -dc dist/*.pkg.tar.zst | tar -x -C "$STAGE" ;;
           esac
           test -d "$STAGE/usr/share/wt-leaks-tracker/wt_leaks_tracker/locales"
           export WT_LEAKS_TRACKER_HOME="$PWD/.pkg-home"
