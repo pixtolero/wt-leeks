@@ -2368,16 +2368,24 @@ class LeakWindow(Adw.ApplicationWindow):
             review_box.append(_label(tr("api.type") + ": " + vehicle_type, css="caption"))
             if api_review["version"]:
                 review_box.append(_label(tr("api.version", version=api_review["version"]), css="caption"))
-            review_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            accept_btn = Gtk.Button(label=tr("api.confirm"))
-            accept_btn.add_css_class("suggested-action")
-            accept_btn.connect("clicked", lambda *_: self.decide_api_match(vid, True))
-            reject_btn = Gtk.Button(label=tr("api.reject"))
-            reject_btn.add_css_class("destructive-action")
-            reject_btn.connect("clicked", lambda *_: self.decide_api_match(vid, False))
-            review_actions.append(accept_btn)
-            review_actions.append(reject_btn)
-            review_box.append(review_actions)
+            if api_review["decision"] == "pending":
+                review_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                accept_btn = Gtk.Button(label=tr("api.confirm"))
+                accept_btn.add_css_class("suggested-action")
+                accept_btn.connect("clicked", lambda *_: self.decide_api_match(vid, True))
+                reject_btn = Gtk.Button(label=tr("api.reject"))
+                reject_btn.add_css_class("destructive-action")
+                reject_btn.connect("clicked", lambda *_: self.decide_api_match(vid, False))
+                review_actions.append(accept_btn)
+                review_actions.append(reject_btn)
+                review_box.append(review_actions)
+            else:
+                decision_key = "api.confirmed" if api_review["decision"] == "confirmed" else "api.rejected"
+                review_box.append(_label(tr(decision_key), css="caption"))
+                undo_btn = Gtk.Button(label=tr("api.undo"))
+                undo_btn.set_halign(Gtk.Align.START)
+                undo_btn.connect("clicked", lambda *_: self.undo_api_match(vid))
+                review_box.append(undo_btn)
 
         history = section(tr("d.activity"))
         events = self.store.events(vid)
@@ -2500,6 +2508,13 @@ class LeakWindow(Adw.ApplicationWindow):
         self.store.decide_api_review(vid, accept)
         self.reload(select_id=vid)
         self.toast(tr("t.marked") if accept else tr("api.reject"))
+
+    def undo_api_match(self, vid: int):
+        def ok():
+            if self.store.undo_api_review(vid):
+                self.reload(select_id=vid)
+                self.toast(tr("api.undo"))
+        confirm(self, tr("api.undo"), tr("api.undo_desc"), tr("api.undo"), ok)
 
     def mark_in_game(self, v: dict):
         entry = Gtk.Entry(placeholder_text=tr("c.mark_ph"))
