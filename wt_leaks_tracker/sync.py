@@ -21,6 +21,12 @@ from .parser import fetch_site, parse_site
 from .util import now
 from .wtapi import apply_wt_api_sync
 
+# Whitelist of column names allowed in dynamic UPDATE statements.
+_ALLOWED_UPDATE_COLS = frozenset({
+    "name", "nation", "category", "note", "image_url",
+    "first_seen_date", "first_seen_version", "origin",
+})
+
 def apply_sync(conn: sqlite3.Connection, items: list[dict], events: list[dict], overrides: dict | None = None) -> dict:
     """Met la base à jour depuis la page (liste actuelle + changelog). Idempotent."""
     if not items:
@@ -75,6 +81,7 @@ def apply_sync(conn: sqlite3.Connection, items: list[dict], events: list[dict], 
                 fields.update(name=it["name"], nation=it["nation"], category=it["category"])
                 if not row["note"]:
                     fields["note"] = it["note"]
+            fields = {k: v for k, v in fields.items() if k in _ALLOWED_UPDATE_COLS}
             sets = ", ".join(f"{k}=?" for k in fields)
             conn.execute(f"UPDATE vehicles SET {sets} WHERE id=?", (*fields.values(), row["id"]))
             if row["status"] != "unused" and not (confirmed and row["status"] == "added_to_game"):

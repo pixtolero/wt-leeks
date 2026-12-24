@@ -198,18 +198,27 @@ class Store:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("format") != "wt-leeks-import":
             raise ValueError(tr("import.bad"))
+        leaks = data.get("leaks", [])
+        if not isinstance(leaks, list):
+            raise ValueError(tr("import.bad"))
         nations = {n.lower(): n for n in NATIONS + [UNKNOWN_NATION]}
         cats = {c.lower(): c for c in CATEGORIES}
+        valid_statuses = {"unused", "added_to_game", "leaked", "removed_from_files"}
         tmp = DATA_DIR / "tmp" / "import"
         tmp.mkdir(parents=True, exist_ok=True)
         added = skipped = 0
         try:
-            for it in data.get("leaks", []):
+            for it in leaks:
+                if not isinstance(it, dict):
+                    continue
                 name = str(it.get("name", "")).strip()
                 if not name:
                     continue
                 nation = nations.get(str(it.get("nation", "")).strip().lower(), UNKNOWN_NATION)
                 cat = cats.get(str(it.get("category", "")).strip().lower(), "Other")
+                status = str(it.get("status", "")).strip().lower()
+                if status and status not in valid_statuses:
+                    status = "unused"
                 note = " ".join(x for x in (str(it.get("note", "")).strip(), str(it.get("source_url", "")).strip()) if x)
                 if self.conn.execute(
                     "SELECT 1 FROM vehicles WHERE source='manual' AND name_norm=? AND category=? AND nation=?",
@@ -218,7 +227,10 @@ class Store:
                     skipped += 1
                     continue
                 files: list[Path] = []
-                for im in it.get("images", []):
+                images = it.get("images", [])
+                if not isinstance(images, list):
+                    images = []
+                for im in images:
                     try:
                         if isinstance(im, dict):
                             fn = Path(str(im.get("filename", "shot.png"))).name
@@ -232,7 +244,7 @@ class Store:
                     except (KeyError, ValueError, OSError):
                         continue
                 vid = self.add_manual(name, nation, cat, note, files, event="imported")
-                if it.get("status") == "added_to_game":
+                if status == "added_to_game":
                     version = str(it.get("version", "")).strip()
                     with self.conn:
                         if version:

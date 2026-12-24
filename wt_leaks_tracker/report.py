@@ -1,6 +1,8 @@
-"""Markdown / PDF exports of the tracker state."""
+"""Markdown / PDF / CSV / XML exports of the tracker state."""
 from __future__ import annotations
 
+import csv
+import io
 from datetime import datetime
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -15,6 +17,12 @@ def _report_rows(store):
     return rows
 
 
+def _report_cells(v, labels):
+    return [v["name"], nation_display(v["nation"]), category_display(v["category"]),
+            labels.get(v["status"], v["status"]), v.get("release_version") or "—",
+            (v.get("status_changed_at") or "")[:10] or "—"]
+
+
 def export_status_markdown(store, dest: Path) -> int:
     """Export a dated snapshot of the current tracker state as Markdown."""
     rows = _report_rows(store)
@@ -26,13 +34,43 @@ def export_status_markdown(store, dest: Path) -> int:
              "", "| Vehicle | Nation | Category | Status | Game version | Last change |",
              "|---|---|---|---|---|---|"]
     for v in rows:
-        cells = [v["name"], nation_display(v["nation"]), category_display(v["category"]),
-                 labels.get(v["status"], v["status"]), v.get("release_version") or "—",
-                 (v.get("status_changed_at") or "")[:10] or "—"]
-        cells = [str(x).replace("|", r"\|").replace("\n", " ") for x in cells]
+        cells = [str(x).replace("|", r"\|").replace("\n", " ") for x in _report_cells(v, labels)]
         lines.append("| " + " | ".join(cells) + " |")
         if v.get("note"):
             lines.append("  - Note: " + str(v["note"]).replace("\n", " "))
+    Path(dest).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return len(rows)
+
+
+def export_status_csv(store, dest: Path) -> int:
+    """Export a dated snapshot of the current tracker state as CSV."""
+    rows = _report_rows(store)
+    labels = {key: status_label(key) for key in STATUS_CLASS}
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["Vehicle", "Nation", "Category", "Status", "Game version", "Last change", "Note"])
+    for v in rows:
+        writer.writerow(_report_cells(v, labels) + [v.get("note", "")])
+    Path(dest).write_text(buf.getvalue(), encoding="utf-8")
+    return len(rows)
+
+
+def export_status_xml(store, dest: Path) -> int:
+    """Export a dated snapshot of the current tracker state as XML."""
+    rows = _report_rows(store)
+    labels = {key: status_label(key) for key in STATUS_CLASS}
+    stamp = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z").strip()
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             f'<report generated="{escape(stamp)}" total="{len(rows)}">']
+    for v in rows:
+        cells = _report_cells(v, labels)
+        lines.append('  <vehicle>')
+        for tag, val in zip(("name", "nation", "category", "status", "version", "last_change"), cells):
+            lines.append(f'    <{tag}>{escape(str(val))}</{tag}>')
+        if v.get("note"):
+            lines.append(f'    <note>{escape(str(v["note"]))}</note>')
+        lines.append('  </vehicle>')
+    lines.append('</report>')
     Path(dest).write_text("\n".join(lines) + "\n", encoding="utf-8")
     return len(rows)
 
