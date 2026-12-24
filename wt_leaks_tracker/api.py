@@ -40,7 +40,7 @@ from .matching import (
     norm_name,
 )
 from .parser import fetch_site, parse_changelog, parse_site, parse_snapshot
-from .report import export_status_markdown, export_status_pdf
+from .report import export_status_csv, export_status_markdown, export_status_pdf, export_status_xml
 from .store import Store, category_key, nation_key
 from .sync import SyncError, apply_sync, format_counts, match_manual, run_sync
 from .util import now
@@ -52,7 +52,7 @@ __all__ = [
     "STATUS_CLASS", "SyncError", "UNKNOWN_NATION", "USER_AGENT", "WT_API_BASE", "__version__",
     "apply_feed", "apply_sync", "apply_wt_api_sync", "cache_images", "cache_vehicle_image",
     "category_display", "category_key", "connect", "download_image", "event_text",
-    "export_feed", "export_status_markdown", "export_status_pdf", "fetch_feed", "fetch_site",
+    "export_feed", "export_status_csv", "export_status_markdown", "export_status_pdf", "export_status_xml", "fetch_feed", "fetch_site",
     "fetch_wt_api_vehicles", "format_counts", "get_cached", "get_setting", "http_get",
     "infer_nation", "is_confirmed_in_game", "load_overrides", "log_event", "make_uid",
     "match_manual", "match_score", "name_variants", "nation_display", "nation_key", "norm_name",

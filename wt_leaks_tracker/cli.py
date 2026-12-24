@@ -10,7 +10,7 @@ from pathlib import Path
 import requests
 
 from .i18n import LANGS, category_display, nation_display, set_lang, status_label, tr
-from .report import export_status_markdown, export_status_pdf
+from .report import export_status_csv, export_status_markdown, export_status_pdf, export_status_xml
 from .store import Store
 from .sync import SyncError, format_counts, run_sync
 from .ui import HAVE_GTK, App
@@ -40,8 +40,8 @@ def main(argv=None) -> int:
     ap.add_argument("--lang", choices=list(LANGS), help="set the interface language and exit")
     ap.add_argument("--list", action="store_true", help="print tracked leaks and exit")
     ap.add_argument("--json", dest="as_json", action="store_true", help="with --list: output machine-readable JSON")
-    ap.add_argument("--export", choices=("md", "pdf"), metavar="FORMAT",
-                    help="export a leak report (md or pdf) and exit")
+    ap.add_argument("--export", choices=("md", "pdf", "csv", "xml"), metavar="FORMAT",
+                    help="export a leak report (md, pdf, csv, or xml) and exit")
     ap.add_argument("--out", metavar="FILE", help="with --export: destination file (default: wt-leaks-report-<date>.<ext>)")
     args = ap.parse_args(argv)
     store = Store()
@@ -62,7 +62,13 @@ def main(argv=None) -> int:
         return 0
     if args.export:
         dest = Path(args.out) if args.out else Path(f"wt-leaks-report-{date.today().isoformat()}.{args.export}")
-        count = export_status_markdown(store, dest) if args.export == "md" else export_status_pdf(store, dest)
+        exporters = {
+            "md": export_status_markdown,
+            "pdf": export_status_pdf,
+            "csv": export_status_csv,
+            "xml": export_status_xml,
+        }
+        count = exporters[args.export](store, dest)
         print(tr("t.report_exported", n=count, path=str(dest)))
         return 0
     if args.import_file:
