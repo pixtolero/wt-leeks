@@ -1,5 +1,7 @@
-"""Shared HTTP layer: one session with retry/backoff, plus a small ETag cache."""
+"""Shared HTTP layer: per-thread sessions with retry/backoff, plus a small ETag cache."""
 from __future__ import annotations
+
+import threading
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -18,18 +20,28 @@ _RETRY = Retry(
     status_forcelist=(429, 500, 502, 503, 504),
     allowed_methods=frozenset(("GET", "HEAD")),
 )
-_ADAPTER = HTTPAdapter(max_retries=_RETRY)
 
-_session = requests.Session()
-_session.mount("https://", _ADAPTER)
-_session.mount("http://", _ADAPTER)
+# Per-thread session: requests.Session is not thread-safe.
+_local = threading.local()
+
+
+def _get_session() -> requests.Session:
+    session = getattr(_local, "session", None)
+    if session is None:
+        session = requests.Session()
+        adapter = HTTPAdapter(max_retries=_RETRY)
+        session.mount("https://", adapter)
+        session.mount("http://", adapter)
+        _local.session = session
+    return session
+
 
 CACHE_DIR = DATA_DIR / "cache"
 
 
 def http_get(url: str, *, timeout: int = 30, params: dict | None = None,
              user_agent: str = USER_AGENT) -> requests.Response:
-    return _session.get(url, params=params, timeout=timeout, headers={"User-Agent": user_agent})
+    return _get_session().get(url, params=params, timeout=timeout, headers={"User-Agent": user_agent})
 
 
 def get_cached(key: str, url: str, *, timeout: int = 30, max_bytes: int | None = None) -> tuple[str, bool]:
@@ -43,7 +55,7 @@ def get_cached(key: str, url: str, *, timeout: int = 30, max_bytes: int | None =
     headers = {"User-Agent": USER_AGENT}
     if etag_file.is_file() and body_file.is_file():
         headers["If-None-Match"] = etag_file.read_text(encoding="utf-8")
-    r = _session.get(url, timeout=timeout, headers=headers)
+    r = _get_session().get(url, timeout=timeout, headers=headers)
     if r.status_code == 304 and body_file.is_file():
         return body_file.read_text(encoding="utf-8"), False
     r.raise_for_status()

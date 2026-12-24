@@ -34,10 +34,20 @@ def _migration_003_add_image_path(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE vehicles ADD COLUMN image_path TEXT NOT NULL DEFAULT ''")
 
 
+def _migration_004_add_indexes(conn: sqlite3.Connection) -> None:
+    """Add indexes on frequently queried columns for better query performance."""
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_vehicles_source ON vehicles(source)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_vehicles_status ON vehicles(status)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_vehicles_source_status ON vehicles(source, status)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_api_reviews_decision ON api_match_reviews(decision)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_events_vehicle ON events(vehicle_id)")
+
+
 MIGRATIONS: list[tuple[int, Callable[[sqlite3.Connection], None]]] = [
     (1, _migration_001_add_previous_status),
     (2, _migration_002_add_previous_release_version),
     (3, _migration_003_add_image_path),
+    (4, _migration_004_add_indexes),
 ]
 
 

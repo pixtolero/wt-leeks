@@ -33,6 +33,9 @@ CREATE TABLE IF NOT EXISTS vehicles (
     status_changed_at TEXT NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_vehicle_uid ON vehicles(source, uid) WHERE uid IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_vehicles_source ON vehicles(source);
+CREATE INDEX IF NOT EXISTS idx_vehicles_status ON vehicles(status);
+CREATE INDEX IF NOT EXISTS idx_vehicles_source_status ON vehicles(source, status);
 CREATE TABLE IF NOT EXISTS images (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     vehicle_id INTEGER NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
@@ -44,6 +47,7 @@ CREATE TABLE IF NOT EXISTS events (
     ts TEXT NOT NULL,
     text TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_events_vehicle ON events(vehicle_id);
 CREATE TABLE IF NOT EXISTS game_additions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -73,6 +77,7 @@ CREATE TABLE IF NOT EXISTS api_match_reviews (
     previous_release_version TEXT NOT NULL DEFAULT '',
     UNIQUE(vehicle_id, identifier)
 );
+CREATE INDEX IF NOT EXISTS idx_api_reviews_decision ON api_match_reviews(decision);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 """
 
