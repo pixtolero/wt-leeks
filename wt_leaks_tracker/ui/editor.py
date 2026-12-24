@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from . import Adw, GLib, Gio, Gtk
+from . import Adw, GLib, Gtk
 
 from ..config import CATEGORIES, DATA_DIR, NATIONS, UNKNOWN_NATION
 from ..i18n import category_display, nation_display, tr

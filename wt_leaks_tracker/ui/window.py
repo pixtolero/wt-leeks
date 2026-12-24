@@ -9,7 +9,6 @@ from . import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk
 from ..config import (
     CATEGORIES,
     STATUS_CLASS,
-    UNKNOWN_NATION,
 )
 from ..i18n import (
     category_display,
@@ -24,7 +23,7 @@ from ..store import Store, category_key, nation_key
 from ..sync import format_counts, run_sync
 from ..wtapi import WT_API_COUNTRIES
 from ..util import now
-from .common import CSS, _badge, _escape_closes, _label, _margins, confirm
+from .common import CSS, _badge, _label, _margins, confirm
 from .editor import VehicleEditor
 from .settings import SettingsWindow
 from .widgets import LeakRow

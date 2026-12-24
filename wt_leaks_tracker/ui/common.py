@@ -1,7 +1,7 @@
 """Shared UI helpers: labels, badges, dialogs, CSS."""
 from __future__ import annotations
 
-from . import Adw, Gio, GLib, Gtk
+from . import Adw, Gio, Gtk
 
 from ..i18n import tr
 

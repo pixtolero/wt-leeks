@@ -28,7 +28,6 @@ class LeakRow(Gtk.ListBoxRow):
 
     @staticmethod
     def subtitle(v):
-        from datetime import date
         if v["status"] == "added_to_game":
             bits = [tr("sub.in_game", date=v["status_changed_at"][:10])]
             if v["release_version"]:
