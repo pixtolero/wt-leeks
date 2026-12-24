@@ -141,6 +141,8 @@ def _restore_legacy(conn: sqlite3.Connection, legacy) -> None:
 
 
 def connect(path: Path | None = None) -> sqlite3.Connection:
+    from .migrations import apply_migrations
+
     path = path or DB_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
     legacy = _backup_legacy_db(path)
@@ -149,15 +151,9 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(SCHEMA)
-    review_cols = {r[1] for r in conn.execute("PRAGMA table_info(api_match_reviews)")}
-    if "previous_status" not in review_cols:
-        conn.execute("ALTER TABLE api_match_reviews ADD COLUMN previous_status TEXT NOT NULL DEFAULT ''")
-    if "previous_release_version" not in review_cols:
-        conn.execute("ALTER TABLE api_match_reviews ADD COLUMN previous_release_version TEXT NOT NULL DEFAULT ''")
-    if "image_path" not in {r[1] for r in conn.execute("PRAGMA table_info(vehicles)")}:
-        conn.execute("ALTER TABLE vehicles ADD COLUMN image_path TEXT NOT NULL DEFAULT ''")
     if legacy:
         _restore_legacy(conn, legacy)
+    apply_migrations(conn)
     _restore_confirmed(conn)
     return conn
 
