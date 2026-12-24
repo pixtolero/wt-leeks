@@ -18,7 +18,9 @@ DOCDIR    = $(DESTDIR)$(PREFIX)/share/doc/$(BIN_NAME)
 
 install: check
 	install -d $(LIBDIR)/$(PKG)/locales
+	install -d $(LIBDIR)/$(PKG)/ui
 	install -m644 $(PKG)/*.py $(LIBDIR)/$(PKG)/
+	install -m644 $(PKG)/ui/*.py $(LIBDIR)/$(PKG)/ui/
 	install -m644 $(PKG)/locales/*.json $(LIBDIR)/$(PKG)/locales/
 	install -Dm755 $(APP) $(BINDIR)/$(BIN_NAME)
 	install -Dm644 $(DESKTOP) $(APPSDIR)/$(DESKTOP)
@@ -34,7 +36,7 @@ uninstall:
 	rm -rf $(DOCDIR)
 
 check:
-	python3 -m py_compile $(APP) $(PKG)/*.py
+	python3 -m py_compile $(APP) $(PKG)/*.py $(PKG)/ui/*.py
 
 lint:
 	ruff check $(PKG) $(APP) tests

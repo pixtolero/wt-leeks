@@ -19,6 +19,8 @@ contents:
       mode: 0755
   - src: ./wt_leaks_tracker/*.py
     dst: /usr/share/wt-leaks-tracker/wt_leaks_tracker/
+  - src: ./wt_leaks_tracker/ui/*.py
+    dst: /usr/share/wt-leaks-tracker/wt_leaks_tracker/ui/
   - src: ./wt_leaks_tracker/locales/*.json
     dst: /usr/share/wt-leaks-tracker/wt_leaks_tracker/locales/
   - src: ./io.github.pixtolero.WTLeaksTracker.desktop
