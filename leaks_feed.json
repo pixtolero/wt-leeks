@@ -1,7 +1,7 @@
 {
  "format": "wt-leeks-feed",
  "version": 1,
- "updated": "2026-12-11T11:40:00+01:00",
+ "updated": "2026-12-24T12:56:22+01:00",
  "leaks": [
   {
    "id": "4100361e3e87",
@@ -122,6 +122,30 @@
    "status": "unused",
    "added": "2026-12-11",
    "images": []
+  },
+  {
+   "id": "e343bb783de6",
+   "name": "F-CK-1 Ching-Kuo",
+   "nation": "China",
+   "category": "Aircraft",
+   "note": "Source: datamined 2027 decal. Identified from its silhouette; not officially confirmed.",
+   "status": "unused",
+   "added": "2026-12-24",
+   "images": [
+    "images/afb9d884efa85031.png"
+   ]
+  },
+  {
+   "id": "e16481106c82",
+   "name": "A-37 Dragonfly",
+   "nation": "USA",
+   "category": "Aircraft",
+   "note": "Source: datamined 2027 decal. Identified from its silhouette; not officially confirmed.",
+   "status": "unused",
+   "added": "2026-12-24",
+   "images": [
+    "images/afb9d884efa85031.png"
+   ]
   }
  ],
  "nation_overrides": {}
