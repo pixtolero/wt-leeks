@@ -35,7 +35,8 @@ class GetCachedTests(unittest.TestCase):
                 return FakeResponse(304)
             return FakeResponse(text="page body", etag='"v1"')
 
-        patcher = mock.patch.object(http, "_session", mock.Mock(get=fake_get))
+        fake_session = mock.Mock(get=fake_get)
+        patcher = mock.patch.object(http, "_get_session", return_value=fake_session)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.addCleanup(self.cleanup_cache)
@@ -64,14 +65,16 @@ class GetCachedTests(unittest.TestCase):
             calls.append(headers)
             return FakeResponse(text="x")
 
-        with mock.patch.object(http, "_session", mock.Mock(get=fake_get)):
+        fake_session = mock.Mock(get=fake_get)
+        with mock.patch.object(http, "_get_session", return_value=fake_session):
             http.get_cached("other", "https://example.test")
         self.assertNotIn("If-None-Match", calls[-1])
 
     def test_max_bytes_is_enforced(self):
-        with mock.patch.object(http, "_session", mock.Mock(
-                get=lambda url, timeout=None, headers=None, params=None:
-                FakeResponse(text="x" * 10, etag='"v1"'))):
+        fake_session = mock.Mock(
+            get=lambda url, timeout=None, headers=None, params=None:
+            FakeResponse(text="x" * 10, etag='"v1"'))
+        with mock.patch.object(http, "_get_session", return_value=fake_session):
             with self.assertRaises(ValueError):
                 http.get_cached("big", "https://example.test", max_bytes=5)
 
