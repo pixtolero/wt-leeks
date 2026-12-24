@@ -28,7 +28,7 @@ dev = [
 wt-leak-tracker = "wt_leaks_tracker.cli:main"
 
 [tool.setuptools]
-packages = ["wt_leaks_tracker"]
+packages = ["wt_leaks_tracker", "wt_leaks_tracker.ui"]
 
 [tool.setuptools.package-data]
 wt_leaks_tracker = ["locales/*.json"]
@@ -53,7 +53,7 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = "wt_leaks_tracker.ui"
+module = "wt_leaks_tracker.ui.*"
 ignore_errors = true
 
 [tool.pytest.ini_options]
@@ -62,4 +62,4 @@ addopts = "-q"
 
 [tool.coverage.run]
 source = ["wt_leaks_tracker"]
-omit = ["wt_leaks_tracker/ui.py"]
+omit = ["wt_leaks_tracker/ui/*"]
