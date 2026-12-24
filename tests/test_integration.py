@@ -232,7 +232,7 @@ class MultiSourceSyncTests(unittest.TestCase):
         vid = self.store.add_manual("Matched Plane X", "USA", "Aircraft", "", [])
 
         # Run match_manual
-        n = wt.match_manual(self.store.conn)
+        wt.match_manual(self.store.conn)
         # The fuzzy match may or may not trigger depending on threshold
         # At minimum, verify no crash and the manual entry still exists
         row = self.store.vehicle(vid)
