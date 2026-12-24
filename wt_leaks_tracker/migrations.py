@@ -6,6 +6,7 @@ on connect() and tracked in the meta table with key 'migration.<version>'.
 from __future__ import annotations
 
 import sqlite3
+from typing import Callable
 
 from .util import now
 
@@ -33,7 +34,7 @@ def _migration_003_add_image_path(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE vehicles ADD COLUMN image_path TEXT NOT NULL DEFAULT ''")
 
 
-MIGRATIONS: list[tuple[int, callable]] = [
+MIGRATIONS: list[tuple[int, Callable[[sqlite3.Connection], None]]] = [
     (1, _migration_001_add_previous_status),
     (2, _migration_002_add_previous_release_version),
     (3, _migration_003_add_image_path),
