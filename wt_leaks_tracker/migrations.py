@@ -7,8 +7,6 @@ from __future__ import annotations
 
 import sqlite3
 
-from .config import CATEGORIES, STATUS_CLASS, UNKNOWN_NATION
-from .matching import norm_name
 from .util import now
 
 
