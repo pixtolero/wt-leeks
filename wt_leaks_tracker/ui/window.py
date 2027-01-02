@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import threading
+from collections import deque
 from pathlib import Path
 
 from . import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk
@@ -22,11 +23,11 @@ from ..matching import _plain
 from ..store import Store, category_key, nation_key
 from ..sync import format_counts, run_sync
 from ..wtapi import WT_API_COUNTRIES
-from ..util import now
+from ..util import linkify, now
 from .common import CSS, _badge, _label, _margins, confirm
 from .editor import VehicleEditor
 from .settings import SettingsWindow
-from .widgets import LeakRow
+from .widgets import THUMB_SIZE, LeakRow
 
 
 class LeakWindow(Adw.ApplicationWindow):
@@ -49,6 +50,11 @@ class LeakWindow(Adw.ApplicationWindow):
         self._fetching: set[int] = set()
         self._failed: set[int] = set()
         self.pending_review_ids: set[int] = set()
+        self.sort_mode = "recent" if self.store.get_setting("sort") == "recent" else "group"
+        self.updated: dict[int, str] = {}
+        self._thumb_cache: dict[str, object] = {}
+        self._thumb_queue: deque = deque()
+        self._thumb_source = 0
         self.set_title(tr("app.title"))
         self.set_default_size(1240, 800)
         self._load_css()
@@ -62,7 +68,7 @@ class LeakWindow(Adw.ApplicationWindow):
         self.search.set_size_request(360, -1)
         self.search.connect("search-changed", lambda *_: self.refilter())
         hb.set_title_widget(self.search)
-        add = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=tr("tip.add"))
+        add = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=tr("tip.add") + " (Ctrl+N)")
         add.connect("clicked", lambda *_: self.open_editor(None))
         hb.pack_start(add)
         imp = Gtk.Button(icon_name="document-open-symbolic", tooltip_text=tr("tip.import"))
@@ -92,6 +98,10 @@ class LeakWindow(Adw.ApplicationWindow):
         self.dd_status.add_css_class("filter-active")
         self._updating_filters = False
         self.dd_nation = self._dropdown(fb, [tr("all.nations")], "f_nation", "vals_nation")
+        self.dd_sort = Gtk.DropDown.new_from_strings([tr("sort.group"), tr("sort.recent")])
+        self.dd_sort.set_selected(1 if self.sort_mode == "recent" else 0)
+        self.dd_sort.connect("notify::selected", self._on_sort_changed)
+        fb.append(self.dd_sort)
         self.count_lbl = _label("", 1.0, "dim-label")
         self.count_lbl.set_hexpand(True)
         fb.append(self.count_lbl)
@@ -127,6 +137,7 @@ class LeakWindow(Adw.ApplicationWindow):
 
         self.overlay.set_child(tv)
         self.set_content(self.overlay)
+        self._add_shortcuts()
 
         self.reload()
         if auto_sync:
@@ -147,6 +158,20 @@ class LeakWindow(Adw.ApplicationWindow):
         dd.connect("notify::selected", self._on_filter_changed, attr, vals_attr)
         box.append(dd)
         return dd
+
+    def _add_shortcuts(self):
+        ctl = Gtk.ShortcutController()
+        for accel, action in (("<Control>n", lambda: self.open_editor(None)),
+                              ("<Control>f", self.search.grab_focus)):
+            def run(*_, action=action):
+                # not on top of a confirmation dialog
+                if hasattr(self, "get_visible_dialog") and self.get_visible_dialog() is not None:
+                    return False
+                action()
+                return True
+            ctl.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(accel),
+                                              Gtk.CallbackAction.new(run)))
+        self.add_controller(ctl)
 
     def toast(self, text: str):
         self.overlay.add_toast(Adw.Toast.new(text))
@@ -188,14 +213,27 @@ class LeakWindow(Adw.ApplicationWindow):
             return False
         return True
 
+    def _on_sort_changed(self, dd, _pspec):
+        self.sort_mode = "recent" if dd.get_selected() == 1 else "group"
+        self.store.set_setting("sort", self.sort_mode)
+        self.reload()
+
+    def _updated_at(self, v: dict) -> str:
+        return max(self.updated.get(v["id"], ""), v["status_changed_at"])
+
     def _sort(self, a, b) -> int:
+        if self.sort_mode == "recent":      # newest first
+            ra, rb = (self._updated_at(a.v), a.v["id"]), (self._updated_at(b.v), b.v["id"])
+            return (rb > ra) - (rb < ra)
         ka = (category_key(a.v["category"]), nation_key(a.v["nation"]), a.v["name_norm"])
         kb = (category_key(b.v["category"]), nation_key(b.v["nation"]), b.v["name_norm"])
         return (ka > kb) - (ka < kb)
 
     def _header(self, row, before):
         key = (row.v["category"], row.v["nation"])
-        if before is None or (before.v["category"], before.v["nation"]) != key:
+        if self.sort_mode == "recent":
+            row.set_header(None)
+        elif before is None or (before.v["category"], before.v["nation"]) != key:
             row.set_header(_label(f"{category_display(row.v['category'])} · {nation_display(row.v['nation'])}",
                                   css="group-header"))
         else:
@@ -227,9 +265,11 @@ class LeakWindow(Adw.ApplicationWindow):
         nations = set()
         self.pending_review_ids = {r["vehicle_id"] for r in self.store.conn.execute(
             "SELECT vehicle_id FROM api_match_reviews WHERE decision='pending'")}
+        self.updated = self.store.last_updates()
         for v in self.store.vehicles():
             row = LeakRow(v, bool(self.prev_seen) and v["status"] in ("unused", "leaked") and v["tracked_at"] > self.prev_seen,
-                          has_api_review=v["id"] in self.pending_review_ids)
+                          has_api_review=v["id"] in self.pending_review_ids,
+                          updated=self._updated_at(v) if self.sort_mode == "recent" else "")
             self.listbox.append(row)
             nations.add(v["nation"])
             if v["id"] == keep:
@@ -244,11 +284,43 @@ class LeakWindow(Adw.ApplicationWindow):
         self.f_nation = self.vals_nation[sel]
         self._updating_filters = False
         self.refilter()
+        self._queue_thumbnails()
         if target is not None:
             self.listbox.select_row(target)
         else:
             self.selected_id = None
             self.detail_stack.set_visible_child_name("empty")
+
+    # -- list thumbnails, decoded one at a time so the window stays responsive --
+    def _queue_thumbnails(self):
+        shots = self.store.thumbnails()
+        images = {v["id"]: v["image_path"] for v in self.store.vehicles()}
+        self._thumb_queue.clear()
+        child = self.listbox.get_first_child()
+        while child is not None:
+            if isinstance(child, LeakRow) and not child.has_thumbnail:
+                main = images.get(child.v["id"])
+                path = main if main and Path(main).is_file() else shots.get(child.v["id"])
+                if path:
+                    self._thumb_queue.append((child, path))
+            child = child.get_next_sibling()
+        if self._thumb_queue and not self._thumb_source:
+            self._thumb_source = GLib.idle_add(self._load_next_thumbnail)
+
+    def _load_next_thumbnail(self):
+        if not self._thumb_queue:
+            self._thumb_source = 0
+            return False
+        row, path = self._thumb_queue.popleft()
+        if path not in self._thumb_cache:
+            try:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, THUMB_SIZE * 2, THUMB_SIZE * 2, True)
+                self._thumb_cache[path] = Gdk.Texture.new_for_pixbuf(pix)
+            except GLib.Error:
+                self._thumb_cache[path] = None
+        if self._thumb_cache[path] is not None:
+            row.set_thumbnail(self._thumb_cache[path])
+        return True
 
     def on_row_selected(self, _lb, row):
         if row is None:
@@ -308,13 +380,16 @@ class LeakWindow(Adw.ApplicationWindow):
             page.append(card)
             return card
 
-        def add_grid(card, rows):
+        def add_grid(card, rows, linked=()):
             grid = Gtk.Grid(column_spacing=20, row_spacing=10)
             for i, (key, value) in enumerate(rows):
                 key_label = _label(key, css="detail-meta-label", wrap=True)
                 value_label = _label(str(value) if value not in (None, "") else "—", wrap=True)
                 value_label.add_css_class("detail-value")
                 value_label.set_selectable(True)
+                if key in linked and value:
+                    value_label.set_wrap_mode(2)  # Pango.WrapMode.WORD_CHAR: long addresses must wrap
+                    value_label.set_markup(linkify(str(value)))
                 grid.attach(key_label, 0, i, 1, 1)
                 grid.attach(value_label, 1, i, 1, 1)
             card.append(grid)
@@ -327,7 +402,7 @@ class LeakWindow(Adw.ApplicationWindow):
             (tr("d.first"), " · ".join(x for x in (v["first_seen_date"], v["first_seen_version"]) if x) or "—"),
             (tr("d.changed"), v["status_changed_at"][:16].replace("T", " ")),
             (tr("d.note"), v["note"] or "—"),
-        ])
+        ], linked=(tr("d.note"),))
 
         provenance = section(tr("d.provenance"))
         source_id = v.get("uid") or "—"
@@ -398,7 +473,8 @@ class LeakWindow(Adw.ApplicationWindow):
             flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4,
                                column_spacing=8, row_spacing=8, homogeneous=True)
             for im in shots:
-                flow.append(self._picture(im["path"], 180, 112))
+                picture = self._picture(im["path"], 180, 112)
+                flow.append(self._removable(picture, vid, im["id"]) if v["source"] == "manual" else picture)
             gallery.append(flow)
         else:
             gallery.append(_label(tr("d.gallery_empty"), css="dim-label"))
@@ -424,6 +500,24 @@ class LeakWindow(Adw.ApplicationWindow):
 
         self.detail_scroll.set_child(clamp)
         self.detail_stack.set_visible_child_name("detail")
+
+    def _removable(self, picture, vid: int, image_id: int):
+        """A screenshot with a button to remove it. Feed screenshots would come back at the next sync."""
+        overlay = Gtk.Overlay(halign=Gtk.Align.START, valign=Gtk.Align.START)
+        overlay.set_child(picture)
+        button = Gtk.Button(icon_name="user-trash-symbolic", tooltip_text=tr("tip.remove_shot"),
+                            halign=Gtk.Align.END, valign=Gtk.Align.START)
+        button.add_css_class("osd")
+        button.add_css_class("circular")
+        button.connect("clicked", lambda *_: self.remove_screenshot(vid, image_id))
+        overlay.add_overlay(button)
+        return overlay
+
+    def remove_screenshot(self, vid: int, image_id: int):
+        def ok():
+            self.store.remove_image(image_id)
+            self.reload(select_id=vid)
+        confirm(self, tr("c.remove_shot"), tr("c.remove_shot_body"), tr("c.remove"), ok, destructive=True)
 
     def _picture(self, path: str, width: int, height: int):
         """Image scaled to fit width x height; click opens the full-size file."""
@@ -457,7 +551,9 @@ class LeakWindow(Adw.ApplicationWindow):
 
     def _image_ready(self, vid: int, ok: bool):
         self._fetching.discard(vid)
-        if not ok:
+        if ok:
+            self._queue_thumbnails()
+        else:
             self._failed.add(vid)
         if self.selected_id == vid:
             self.show_detail(vid)
@@ -566,6 +662,8 @@ class LeakWindow(Adw.ApplicationWindow):
         self._failed.clear()
         if err:
             self.toast(tr("sync.fail", err=err))
-        elif self.selected_id:
-            self.show_detail(self.selected_id)   # images downloaded in the background may have arrived
+        else:                                    # images downloaded in the background may have arrived
+            self._queue_thumbnails()
+            if self.selected_id:
+                self.show_detail(self.selected_id)
         return False

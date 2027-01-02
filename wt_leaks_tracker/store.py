@@ -39,6 +39,19 @@ class Store:
     def images(self, vid: int):
         return [dict(r) for r in self.conn.execute("SELECT * FROM images WHERE vehicle_id=? ORDER BY id", (vid,))]
 
+    def thumbnails(self) -> dict[int, str]:
+        """First screenshot still on disk, for every entry that has one."""
+        found: dict[int, str] = {}
+        for r in self.conn.execute("SELECT vehicle_id, path FROM images ORDER BY id"):
+            if r["vehicle_id"] not in found and Path(r["path"]).is_file():
+                found[r["vehicle_id"]] = r["path"]
+        return found
+
+    def last_updates(self) -> dict[int, str]:
+        """Timestamp of the latest history event of every entry."""
+        return {r["vehicle_id"]: r["ts"] for r in self.conn.execute(
+            "SELECT vehicle_id, MAX(ts) AS ts FROM events GROUP BY vehicle_id")}
+
     def events(self, vid: int):
         return [dict(r) for r in self.conn.execute("SELECT * FROM events WHERE vehicle_id=? ORDER BY id DESC", (vid,))]
 
@@ -257,9 +270,11 @@ class Store:
         return added, skipped
 
     def remove_image(self, image_id: int) -> None:
-        r = self.conn.execute("SELECT path FROM images WHERE id=?", (image_id,)).fetchone()
-        if r:
-            Path(r["path"]).unlink(missing_ok=True)
+        r = self.conn.execute("SELECT vehicle_id, path FROM images WHERE id=?", (image_id,)).fetchone()
+        if not r:
+            return
+        Path(r["path"]).unlink(missing_ok=True)
         with self.conn:
             self.conn.execute("DELETE FROM images WHERE id=?", (image_id,))
+            log_event(self.conn, r["vehicle_id"], "shot_removed")
 

@@ -20,6 +20,21 @@ class StoreTests(unittest.TestCase):
         self.conn = self.store.conn
         self.addCleanup(self.conn.close)
 
+    def test_remove_image_deletes_file_and_logs_it(self):
+        shots = [pathlib.Path(tempfile.mkdtemp(dir=HOME)) / name for name in ("a.png", "b.png")]
+        for s in shots:
+            s.write_bytes(b"png")
+        vid = self.store.add_manual("Shot Jet", "USA", "Aircraft", "", shots)
+        first, second = self.store.images(vid)
+        self.assertEqual(self.store.thumbnails()[vid], first["path"])
+        self.store.remove_image(first["id"])
+        self.assertFalse(pathlib.Path(first["path"]).exists())
+        self.assertEqual([i["id"] for i in self.store.images(vid)], [second["id"]])
+        self.assertEqual(self.store.thumbnails()[vid], second["path"])
+        self.assertIn("shot_removed", self.store.events(vid)[0]["text"])
+        self.assertIn(vid, self.store.last_updates())
+        self.store.remove_image(first["id"])   # already gone: nothing happens
+
     def test_add_update_and_mark_in_game(self):
         vid = self.store.add_manual("Manual Jet", "USA", "Aircraft", "source: forum", [])
         self.assertEqual(self.store.vehicle(vid)["name_norm"], wt.norm_name("Manual Jet"))
